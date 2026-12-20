@@ -147,7 +147,11 @@ object NdsArt {
         val moveRanges: IntArray = IntArray(0),
         /** Who each move hits in a Gen 5 cart's move records (byte 20, the newer games' numbering; -1 where unread). */
         val moveTargets: IntArray = IntArray(0),
+        /** The natures in the game's order; empty where the cart's bank isn't known. */
+        natures: List<String> = emptyList(),
     ) {
+        private val natures = natures.takeIf { l -> l.size == NATURES && l.all { it.isNotBlank() } }.orEmpty()
+        fun nature(id: Int) = natures.getOrNull(id)
         fun species(id: Int) = species.getOrNull(id)?.takeIf { it.isNotBlank() }
         fun ability(id: Int) = abilities.getOrNull(id)?.trim()?.takeIf { it.isNotEmpty() && id > 0 }
         fun move(id: Int) = moves.getOrNull(id)?.takeIf { it.isNotBlank() }
@@ -1717,16 +1721,19 @@ object NdsArt {
      * item_description / move_description), taken only where the line counts agree with the names'. */
     private class NameBanks(
         val msg: String, val species: Int, val moves: Int, val items: Int, val places: Int, val types: Int, val abilities: Int,
+        /** The 25 natures; -1 = not found for this cart yet. */
+        val natures: Int = -1,
     ) {
         val itemText get() = items - 1
         val moveText get() = moves - 1
     }
     private val NAMES_PLATINUM = NameBanks("/msgdata/pl_msg.narc", 412, 647, 392, 433, 624, 610)
     private val NAMES_DIAMOND = NameBanks("/msgdata/msg.narc", 362, 588, 344, 382, 565, 552)
+    private const val NATURES = 25
     /** Diamond / Pearl's items: ids 0..464. */
     private const val DP_ITEMS = 465
     private const val GRISEOUS_ORB = 112
-    private val NAMES_HEARTGOLD = NameBanks("/a/0/2/7", 237, 750, 222, 279, 735, 720)
+    private val NAMES_HEARTGOLD = NameBanks("/a/0/2/7", 237, 750, 222, 279, 735, 720, natures = 34)
     // The Korean HeartGold / SoulSilver's: renumbered (one species bank, not the Western carts' two, and banks fewer before
     // the rest: 233 species, 743 moves, 220 items, 274 places, 728 types; found by their line counts, read off the carts).
     private val NAMES_HEARTGOLD_KO = NameBanks("/a/0/2/7", 233, 743, 220, 274, 728, 715)
@@ -1822,7 +1829,8 @@ object NdsArt {
             FIGHTING[types.getOrNull(1)?.trim()?.uppercase()] ?: 'E',
             itemTexts = lines(banks.itemText).takeIf { it.size == items.size }.orEmpty(),
             moveTexts = lines(banks.moveText).takeIf { it.size == moves.size }.orEmpty(),
-            abilities = lines(banks.abilities), movePowers = powers, moveRanges = ranges)
+            abilities = lines(banks.abilities), movePowers = powers, moveRanges = ranges,
+            natures = if (banks.natures >= 0) lines(banks.natures) else emptyList())
     }
 
     /**
