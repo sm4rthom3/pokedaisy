@@ -575,8 +575,10 @@ change to any of the places listed under "Where it's decided" updates its rows h
     battler 0's partyOrder, the two out first; +0x21A0 is the party index a battler makes way for (6 none), which the other
     can't pick (`gen4SwitchPick`). RUN reads BACK for the second of the two (`runGoesBack`), as the game writes it.
     Played on an AYN Thor (two screens, 2026-12-20), German HeartGold, a trainer flagged as a double battle in a ROM copy:
-    moves and targets for both, the bag and back, a switch, BACK to the first. Not played: a forced switch after a faint, a
-    tag battle with a partner, SoulSilver.
+    moves and targets for both, the bag and back, a switch, BACK to the first; one's faint and both in one turn (the party the
+    game opens then is its own, on the touch screen, once for each place). Not played: a tag battle with a partner, SoulSilver.
+    The companion's party takes HP, status and level from the battle's own party (BattleSystem.parties[0], `gen4BattleParty`):
+    the save's keeps them from before the battle in every Gen 4 game.
     The new game's naming screen (the player's, the rival's) comes before any FieldSystem, so nothing the field read follows
     runs; it's known by engine A's DISPCNT, 0x00013710, the naming app's in both games and in a battle too
     (`pk_nds_field_screen_touch`, only while the read has nothing else: the title, the menu and Rowan's speech never show it).

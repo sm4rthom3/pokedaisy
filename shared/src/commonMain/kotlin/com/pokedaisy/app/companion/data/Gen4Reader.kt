@@ -815,6 +815,9 @@ private const val NICKNAME_CHARS = 11
 /** Each party slot's last read that decoded ([readGen4Telemetry]). */
 private val lastGoodParty = arrayOfNulls<Mon>(PARTY_SIZE)
 
+/** The battle's own party's, the same way ([gen4BattleParty]). */
+private val lastGoodBattleParty = arrayOfNulls<Mon>(PARTY_SIZE)
+
 private fun inMain(p: Long) = p in MAIN_RAM until MAIN_RAM_END
 
 /** BATTLE_TYPE_TRAINER / BATTLE_TYPE_DOUBLES (constants/battle.h). */
@@ -1079,6 +1082,35 @@ internal fun gen4BattleSystem(r: MemoryReader, b: Gen4Battle): Long? {
 private fun gen4BattleEvolving(r: MemoryReader, child: Long): Boolean =
     u32(r.readCoreMemory(child + 0x14, 4), 0).let { it == 13L || it == 14L }
 
+/**
+ * The player's party as the battle has it (BattleSystem.parties[0], the save's order), where HP, status and level change while
+ * the save's party keeps them from before the battle. Read twice like the save's ([readGen4Telemetry]); a place that doesn't
+ * read keeps its last good one of the same Pokémon, else null.
+ */
+internal fun gen4BattleParty(r: MemoryReader, b: Gen4Battle, maxSpecies: Int, formSpecies: ((Int, Int) -> Int)?): List<Mon?> {
+    val bs = gen4BattleSystem(r, b) ?: return emptyList()
+    val party = u32(r.readCoreMemory(bs + b.offParties, 4), 0)
+    if (!inMain(party)) return emptyList()
+    val count = u32(r.readCoreMemory(party + 4, 4), 0).toInt().coerceIn(0, PARTY_SIZE)
+    val raw = r.readCoreMemory(party + 8, PARTY_SIZE * GEN4_MON_SIZE)
+    val again = r.readCoreMemory(party + 8, PARTY_SIZE * GEN4_MON_SIZE)
+    return List(count) { slot ->
+        val off = slot * GEN4_MON_SIZE
+        val steady = (off until off + GEN4_MON_SIZE).all { raw[it] == again[it] }
+        val mon = if (steady) decodeGen4PartyMon(raw, off, maxSpecies, formSpecies = formSpecies) else null
+        mon?.also { lastGoodBattleParty[slot] = it } ?: lastGoodBattleParty[slot]?.takeIf { it.personality == u32(raw, off) }
+    }
+}
+
+/** The save's party with the battle's HP, status and level ([own], [gen4BattleParty]) where a place holds the same Pokémon. Not
+ * where the battle set the level lower (a facility's): the save's level and stats stay together, as in Gen 5's withBattle. */
+internal fun List<Mon>.withGen4Battle(own: List<Mon?>): List<Mon> = mapIndexed { i, m ->
+    fun same(o: Mon?) = o != null && o.personality == m.personality && o.species == m.species && o.level >= m.level
+    // Its own place first: a party can hold several with one personality (0).
+    (own.getOrNull(i)?.takeIf(::same) ?: own.firstOrNull(::same))
+        ?.let { m.copy(level = it.level, hp = it.hp, maxHp = it.maxHp, status = it.status) } ?: m
+}
+
 /** Null when there's no battle (the field, a menu, the moments before its BattleSystem exists). */
 private fun readGen4Battle(r: MemoryReader, b: Gen4Battle, maxSpecies: Int, formSpecies: ((Int, Int) -> Int)?): Gen4BattleRead? {
     val bs = gen4BattleSystem(r, b) ?: return null
@@ -1323,6 +1355,7 @@ fun readGen4Telemetry(r: MemoryReader, cfg: Gen4Config): Telemetry {
     // (FieldSystem.location is the save's own Location, so its map id is live too; its x / z move only on a warp.)
     val mapHeader = map?.live?.first ?: u32(location, 0).toInt()
     val battle = cfg.battle?.let { readGen4Battle(r, it, cfg.maxSpecies, cfg.formSpecies) } ?: cfg.managedBattle?.let { readManagedBattle(r, it, cfg) }
+    val partyNow = if (battle != null) cfg.battle?.let { party.withGen4Battle(gen4BattleParty(r, it, cfg.maxSpecies, cfg.formSpecies)) } ?: party else party
     // HeartGold / SoulSilver: the Pokégear map - the player's cell (their block two rows down), its place, the flypoint
     // flags and the Pokégear's skin / unlock level ([PokegearMap]).
     val pgCell = if (cfg.pokegear != null) gen4PokegearBlock({ a, n -> r.readCoreMemory(a, n) }, cfg)?.let { (x, y) -> x to y + 2 } else null
@@ -1361,7 +1394,7 @@ fun readGen4Telemetry(r: MemoryReader, cfg: Gen4Config): Telemetry {
         y = map?.live?.third ?: u32(location, 12).toInt(),
         facingDirection = u32(location, 16).toInt(),
         partyCount = party.size,
-        party = party,
+        party = partyNow,
         // A battler is shiny when its party record is (the foe's party, or the player's), matched by personality.
         battleMons = battle?.let { bt ->
             val shinies = (bt.foes + party).filter { it.shiny }.map { it.personality }.toSet()

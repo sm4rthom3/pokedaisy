@@ -86,6 +86,35 @@ class Gen4SwitchSlotTest {
         assertTrue(gen4DoublePlayed(r, b))
     }
 
+    /** A record the game has decrypted in place (flags 3): [species] at [level] with [hp] of 80. */
+    private fun record(pid: Long, species: Int, level: Int, hp: Int): ByteArray = ByteArray(0xEC).also { m ->
+        fun p16(o: Int, v: Int) { m[o] = v.toByte(); m[o + 1] = (v shr 8).toByte() }
+        p16(0, (pid and 0xFFFF).toInt()); p16(2, (pid shr 16).toInt()); p16(4, 3)
+        p16(8 + GEN4_BLOCK_ORDERS[(((pid ushr 13) and 0x1F) % 24).toInt()].indexOf('A') * 32, species)
+        p16(6, species)   // the checksum: the one word set
+        m[0x8C] = level.toByte(); p16(0x8E, hp); p16(0x90, 80)
+    }
+    private fun putRecord(i: Int, m: ByteArray) = m.copyInto(ram, 0x280000 + 8 + i * 0xEC)
+
+    /** The save's party keeps the HP from before the battle; the battle's own has it as it stands (a fainted Typhlosion showed
+     * 66 / 84 on the companion's party: German HeartGold on a device, 2026-12-20). */
+    @Test fun thePartysHpIsTheBattles() {
+        battle(listOf(0, 1, 2, 3, 4, 5), type = 0x3)
+        pids.forEachIndexed { i, p -> putRecord(i, record(p, 156 + i, 32, 66)) }
+        val save = gen4BattleParty(r, b, 493, null).map { it!! }
+        assertEquals(listOf(66, 66, 66, 66), save.map { it.hp })
+        putRecord(0, record(pids[0], 156, 32, 0)); putRecord(1, record(pids[1], 157, 33, 40))
+        val now = save.withGen4Battle(gen4BattleParty(r, b, 493, null))
+        assertEquals(listOf(0, 40, 66, 66), now.map { it.hp })
+        assertEquals(listOf(32, 33, 32, 32), now.map { it.level })
+        // Caught half written: the last good read stands, not the HP from before.
+        ram[0x280000 + 8 + 8] = 0x55; ram[0x280000 + 8 + 0x28] = 0x55
+        assertEquals(0, save.withGen4Battle(gen4BattleParty(r, b, 493, null))[0].hp)
+        // Another Pokémon there, or a facility's lower level: the save's own stays.
+        putRecord(0, record(0x77777777L, 156, 32, 5)); putRecord(1, record(pids[1], 157, 20, 5))
+        assertEquals(listOf(66, 66), save.withGen4Battle(gen4BattleParty(r, b, 493, null)).take(2).map { it.hp })
+    }
+
     /** Platinum's isn't checked: its game's own party screen shows. */
     @Test fun notWhereTheDoubleIsntMapped() {
         battle(listOf(0, 1, 2, 3, 4, 5), type = 0x3)
