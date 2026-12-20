@@ -5,6 +5,7 @@ import com.pokedaisy.app.companion.data.BATTLE_INPUT_BAG_OPEN
 import com.pokedaisy.app.companion.data.BATTLE_INPUT_BUSY
 import com.pokedaisy.app.companion.data.BATTLE_INPUT_MOVE_SELECT
 import com.pokedaisy.app.companion.data.BATTLE_INPUT_PARTY_OPEN
+import com.pokedaisy.app.companion.data.BATTLE_INPUT_TARGET_SELECT
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -42,6 +43,36 @@ class NdsBattleTapsTest {
         taps.selectMove(1)
         run(10)
         assertEquals(listOf(192 to 42), presses())
+    }
+
+    /** A double's target screen: the foes on top, the second one left; yours under them, the first left. */
+    @Test
+    fun aTargetIsItsPanelAndBackTheBar() {
+        taps.layout = NdsBattleTaps.HEARTGOLD
+        for (battler in listOf(3, 1, 0, 2)) {
+            taps.onState(BATTLE_INPUT_TARGET_SELECT)
+            taps.selectTarget(battler)
+            run(30)
+        }
+        taps.back()
+        run(30)
+        assertEquals(listOf(60 to 45, 196 to 45, 60 to 116, 196 to 116, 128 to 175), presses())
+    }
+
+    @Test
+    fun aTargetOnlyOnItsScreenAndWhereItsPanelsAreKnown() {
+        taps.layout = NdsBattleTaps.HEARTGOLD
+        for (state in listOf(BATTLE_INPUT_BUSY, BATTLE_INPUT_ACTION_SELECT, BATTLE_INPUT_MOVE_SELECT)) {
+            taps.onState(state)
+            taps.selectTarget(1)
+            run(30)
+        }
+        taps.layout = NdsBattleTaps.PLATINUM
+        taps.onState(BATTLE_INPUT_TARGET_SELECT)
+        taps.selectTarget(1)
+        run(30)
+        assertEquals(emptyList(), presses())
+        assertFalse(taps.busy)
     }
 
     @Test

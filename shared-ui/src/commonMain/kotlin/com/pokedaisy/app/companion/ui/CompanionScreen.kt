@@ -4,6 +4,8 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 import com.pokedaisy.app.companion.askingMon
 import com.pokedaisy.app.companion.runGoesBack
+import com.pokedaisy.app.companion.takenMons
+import com.pokedaisy.app.companion.targetPanels
 import com.pokedaisy.app.companion.i18n.tk
 import com.pokedaisy.app.companion.i18n.tr
 import androidx.compose.animation.AnimatedContent
@@ -1209,7 +1211,8 @@ private fun CompanionScreenBody(
                                         onShowSuggestions = { showSuggestions = true },
                                         foeParty = snapshot.enemyParty,
                                         foe = fieldFoe,
-                                        active = snapshot.battlePlayer,
+                                        active = snapshot.takenMons,
+                                        targets = snapshot.targetPanels,
                                         singleBattle = snapshot.battlePlayer.size == 1 && snapshot.battleOpponent.size == 1,
                                         runGoesBack = snapshot.runGoesBack,
                                     )

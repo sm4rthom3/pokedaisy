@@ -566,8 +566,14 @@ change to any of the places listed under "Where it's decided" updates its rows h
     NULL) and no BATTLE BUTTONS of ours, so it floats the touch screen in. Before, both Pokemon's target choices floated
     nothing (the player brought them up with L2). A single battle reads as it did. HeartGold's double battles weren't run.
     The BATTLE tab's buttons stand in a double battle on HeartGold / SoulSilver (`companionControlsFit`, not Origin
-    HeartGold), for the Pokemon the game is asking (`askingMon`); the target, the bag and the party bring the touch screen
-    up on two screens (`DsBottomBattle`). RUN reads BACK for the second of the two (`runGoesBack`), as the game writes it.
+    HeartGold), for the Pokemon the game is asking (`askingMon`); the bag brings the touch screen up on two screens
+    (`DsBottomBattle`), and so does a battle with a partner (link, multi, AI: `gen4DoublePlayed`).
+    Its target and party screens are the companion's (read from savestates of the battle below): BattleContext +0x21B0 + 16
+    a battler is the slot of the move picked, +0x3DE the move records (16 bytes, the range a u16 at +8), and the range says
+    which panels the game lights (`gen4Targets`, ten ranges looked at; any other shows the game's screen). Top left is
+    battler 3, top right 1, then 0 and 2 (`NdsBattleTaps.HEARTGOLD`'s `targets`). Both Pokemon's party screens go by
+    battler 0's partyOrder, the two out first; +0x21A0 is the party index a battler makes way for (6 none), which the other
+    can't pick (`gen4SwitchPick`). RUN reads BACK for the second of the two (`runGoesBack`), as the game writes it.
     Played on an AYN Thor (two screens, 2026-12-20), German HeartGold, a trainer flagged as a double battle in a ROM copy:
     moves and targets for both, the bag and back, a switch, BACK to the first. Not played: a forced switch after a faint, a
     tag battle with a partner, SoulSilver.

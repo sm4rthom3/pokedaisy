@@ -291,6 +291,9 @@ data class SnapshotView(
     // fast poll (EmulatorEngine.onBattleInputSample), not this field.
     val battleActiveBattler: Int = 0,
     val battleInputState: Int = BATTLE_INPUT_NONE,
+    /** [Telemetry.battleTargets], [Telemetry.battleSwitchPick]. */
+    val battleTargets: Int = 0,
+    val battleSwitchPick: Int = -1,
     /** The game this snapshot was read from; null until it's detected. The UI
      * keys on it - [activeGame] is a plain global Compose can't observe, so a
      * screen reading it alone keeps the previous game's look after a launch. */
@@ -742,6 +745,8 @@ fun buildSnapshotView(t: Telemetry): SnapshotView {
         pcItems = pcItems,
         battleActiveBattler = t.battleActiveBattler,
         battleInputState = t.battleInputState,
+        battleTargets = t.battleTargets,
+        battleSwitchPick = t.battleSwitchPick,
         pokedex = t.pokedex,
         mapGroup = t.mapGroup,
         mapNum = t.mapNum,

@@ -125,6 +125,8 @@ fun BattleControlsScreen(
     previewHeld: Int? = null,
     /** The second of two Pokemon is asked: RUN reads BACK ([com.pokedaisy.app.companion.runGoesBack]). */
     runGoesBack: Boolean = false,
+    /** A double's target screen ([com.pokedaisy.app.companion.targetPanels]). */
+    targets: List<com.pokedaisy.app.companion.TargetPanel?> = emptyList(),
 ) {
     // Two screens, a DS / 3DS game: its D-pad comes down to these buttons ([com.pokedaisy.app.companion.BattleButtons]).
     com.pokedaisy.app.companion.LocalBattleMenu.current?.let { tell ->
@@ -144,7 +146,7 @@ fun BattleControlsScreen(
         return Gen5BattleControls(
             activeMon, battleInput, battleInputState, party, modifier, showHints,
             onShowInfo, onShowSuggestions, foeParty, foe, active, oneTapMoves, battleCoach, battleInfo, ranAway,
-            numbersFoe = foe.takeIf { singleBattle }, previewHeld = previewHeld, runGoesBack = runGoesBack,
+            numbersFoe = foe.takeIf { singleBattle }, previewHeld = previewHeld, runGoesBack = runGoesBack, targets = targets,
         )
     }
     // battleInput.busy flips the instant a tap queues a synthetic press
@@ -282,11 +284,11 @@ fun BattleControlsScreen(
                     // way back, since we have no visibility into what's on that
                     // screen.
                     BATTLE_INPUT_BAG_OPEN -> BackOnlyButton(battleInput, busy)
-                    // The controller auto-sends a second A to accept the game's
-                    // own default target here (see BattleInputController) -
-                    // nothing for the user to tap, just a status so the screen
-                    // doesn't look stuck.
-                    BATTLE_INPUT_TARGET_SELECT -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    // HeartGold's double: the target picked here. Else the controller
+                    // auto-sends a second A to accept the game's own default target
+                    // (see BattleInputController) - nothing for the user to tap, just
+                    // a status so the screen doesn't look stuck.
+                    BATTLE_INPUT_TARGET_SELECT -> if (battleInput?.canTarget == true) TargetGrid(targets, battleInput, busy) else Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(tr("Confirming target…"), color = AppColors.muted, fontSize = 22.sp)
                     }
                     else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -678,6 +680,51 @@ internal fun MoveGrid(
         )
     }
 }
+
+/** Whom a move hits, in a double battle: the game's target screen ([com.pokedaisy.app.companion.targetPanels]), the foes' two
+ * panels over yours, only the lit ones to tap; CANCEL goes back to the moves. */
+@Composable
+internal fun TargetGrid(panels: List<com.pokedaisy.app.companion.TargetPanel?>, battleInput: BattleInput, busy: Boolean) {
+    CompanionBackHandler(enabled = !busy) { battleInput.back() }
+    // The last ones read, while the pane fades out after a pick.
+    val last = remember { mutableStateOf(panels) }
+    if (panels.any { it != null }) androidx.compose.runtime.SideEffect { last.value = panels }
+    val shown = if (panels.any { it != null }) panels else last.value
+    val first = shown.indexOfFirst { it != null }
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (row in 0..1) Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (col in 0..1) {
+                val i = row * 2 + col
+                val panel = shown.getOrNull(i)
+                val place = Modifier.weight(1f).fillMaxHeight()
+                if (panel == null) Box(place.background(AppColors.muted.copy(alpha = 0.18f), PixelRoundedShape(8.dp)))
+                else PlatinumButton(
+                    fill = if (row == 0) TargetFoe else TargetOwn, frame = if (row == 0) TargetFoeDark else TargetOwnDark,
+                    modifier = Modifier.focusStart(i == first).then(place), enabled = !busy, battleButton = true, pressesGame = true,
+                    onClick = { battleInput.selectTarget(panel.battler) },
+                ) {
+                    Row(Modifier.fillMaxSize(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                        MonIcon(panel.mon, size = 48.dp)
+                        Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
+                            ButtonLabel(panel.mon.name, 24.sp)
+                            // Two of a kind are told apart by how much they have left.
+                            HpBar(panel.mon.hp, panel.mon.maxHp, Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+            }
+        }
+        PlatinumButton(
+            fill = HgBlue, frame = HgBlueLow, modifier = Modifier.fillMaxWidth().height(moveBarHeight(false)), enabled = !busy,
+            contentPadding = PaddingValues(horizontal = 8.dp), pressesGame = true, onClick = { battleInput.back() },
+        ) { ButtonLabel(tr("CANCEL"), if (LocalShortCompanion.current) 24.sp else 34.sp, outlined = true) }
+    }
+}
+
+private val TargetFoe = Color(0xFFC85A38)
+private val TargetFoeDark = Color(0xFF6C3A30)
+private val TargetOwn = Color(0xFF7C74A0)
+private val TargetOwnDark = Color(0xFF484060)
 
 /**
  * Who to send in: the PARTY tab's own slots - the game's party screen - with

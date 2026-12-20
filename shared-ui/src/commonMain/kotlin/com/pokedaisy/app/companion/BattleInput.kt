@@ -52,6 +52,11 @@ interface BattleInput {
      * Pokémon with the same personality (0: ones made outside the game), which only the place tells apart. */
     fun switchTo(personality: Long, slot: Int) = switchTo(personality)
 
+    /** Whether a double battle's target ([com.pokedaisy.app.companion.data.BATTLE_INPUT_TARGET_SELECT]) is picked here:
+     * [selectTarget] with the battler's position (BATTLE_POS_*), [back] to the moves. */
+    val canTarget: Boolean get() = false
+    fun selectTarget(battler: Int) {}
+
     /** UNDO TURN: turns it can go back now (0 = no button); [undoTurn] goes one back. */
     val undoTurns: Int get() = 0
     fun undoTurn() {}

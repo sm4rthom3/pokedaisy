@@ -67,6 +67,40 @@ class BattleOverlayStateTest {
         assertFalse(s.copy(isDoubleBattle = false, battleActiveBattler = BATTLE_POS_PLAYER_RIGHT).runGoesBack)
     }
 
+    // HeartGold's target screen, top left to bottom right: the second foe, the first; your first, your second.
+    @Test fun aTargetsPanelsSitWhereTheGamesDo() {
+        fun mon(n: String) = MonView(1, n, 5, 10, 10, "", emptyList(), null)
+        val s = SnapshotView(connected = true, inBattle = true, isDoubleBattle = true,
+            battlePlayer = listOf(mon("L"), mon("R")), battleOpponent = listOf(mon("F1"), mon("F2")))
+        fun names(view: SnapshotView) = view.targetPanels.map { it?.let { p -> p.battler to p.mon.name } }
+        assertEquals(listOf(3 to "F2", 1 to "F1", 0 to "L", 2 to "R"), names(s.copy(battleTargets = 0b1111)))
+        assertEquals(listOf(3 to "F2", 1 to "F1", null, 2 to "R"), names(s.copy(battleTargets = 0b1110)))
+        // One foe left, read alone: its panel is the one the game lit.
+        assertEquals(listOf(3 to "F2", null, null, null), names(s.copy(battleOpponent = listOf(mon("F2")), battleTargets = 0b1000)))
+        assertEquals(listOf(null, null, null, null), names(s))
+    }
+
+    // The one the first Pokemon makes way for counts as out for the second's pick.
+    @Test fun theFirstsSwitchIsTaken() {
+        val party = List(4) { MonView(it + 1, "P$it", 5, 10, 10, "", emptyList(), null) }
+        val s = SnapshotView(connected = true, inBattle = true, isDoubleBattle = true, party = party, battlePlayer = party.take(2))
+        assertEquals(party.take(2), s.takenMons)
+        assertEquals(party.take(2) + party[3], s.copy(battleSwitchPick = 3).takenMons)
+        assertEquals(party.take(2), s.copy(battleSwitchPick = 9).takenMons)
+    }
+
+    // BEST on the party screen: in a double never one that can't come in (out already, or the first's own switch).
+    @Test fun aDoublesBestSwitchIsOneThatCanComeIn() {
+        fun mon(id: Int, power: Int) = MonView(id, "P$id", 5, 10, 10, "", emptyList(), null,
+            moves = listOf(MoveView("TACKLE", "NORMAL", 10, power, emptyList())), personality = id.toLong())
+        val party = listOf(mon(1, 90), mon(2, 80), mon(3, 70), mon(4, 60))
+        val foe = mon(9, 10)
+        // One out: staying in may well be best.
+        assertEquals(party[0], com.pokedaisy.app.companion.ui.recommendedSwitch(party, foe, party.take(1)))
+        assertEquals(party[2], com.pokedaisy.app.companion.ui.recommendedSwitch(party, foe, party.take(2)))
+        assertEquals(party[3], com.pokedaisy.app.companion.ui.recommendedSwitch(party, foe, party.take(3)))
+    }
+
     @Test fun tabletKeepsBattleButtonsWhenTheLandscapePictureFillsTheWidth() {
         val unit = 1.5.dp
         assertEquals(96.dp, battleButtonsColumnWidth(0.dp, unit, allowPictureOverlap = true))

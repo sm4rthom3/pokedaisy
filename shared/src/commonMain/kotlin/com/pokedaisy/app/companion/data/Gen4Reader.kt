@@ -195,6 +195,13 @@ data class Gen4Battle(
     val offSafariBalls: Int = 0x2414,
     /** HeartGold's BattleSystem word whose bit 3 says the battle came from a rod; -1 = none (Platinum has no Lure Ball). */
     val offFishing: Int = -1,
+    /** A double battle's party and target screens ([gen4DoublePlayed]), read on a device's German HeartGold; 0 = not mapped,
+     * the game's own screens show. The party index each battler makes way for this turn (a byte a battler, 6 = none), the move
+     * slot each picked (1-4, a 16-byte action a battler) and BattleContext's copy of the move records (16 bytes each, the
+     * range a u16 at +8). */
+    val offSwitchPick: Int = 0,
+    val offActionMove: Int = 0,
+    val offMoveTable: Int = 0,
 )
 
 /**
@@ -457,6 +464,7 @@ internal fun gen4HeartGoldFamily(
         catchFamily = CatchFamily.HEARTGOLD, offFishing = 0x2474,
         // FieldSystem.bagCursor (field_system.h; headless on HeartGold, 2026-12-15: the battle part as Platinum's after a throw).
         offBagCursor = 0x94,
+        offSwitchPick = 0x21A0, offActionMove = 0x21B0, offMoveTable = 0x3DE,
     ),
     pokegear = Gen4Pokegear(
         fieldSystemPtr = fieldSystemPtr,   // sFieldSysPtr
@@ -812,6 +820,8 @@ private fun inMain(p: Long) = p in MAIN_RAM until MAIN_RAM_END
 /** BATTLE_TYPE_TRAINER / BATTLE_TYPE_DOUBLES (constants/battle.h). */
 private const val GEN4_BATTLE_TRAINER = 1L
 private const val GEN4_BATTLE_DOUBLES = 2L
+/** A link battle, a multi battle, an AI partner: the second Pokemon isn't the player's, or the party screen is another. */
+private const val GEN4_BATTLE_PARTNER = 0x4L or 0x8L or 0x40L
 private const val GEN4_BATTLE_TUTORIAL = 0x400L   // pret: BATTLE_TYPE_CATCH_TUTORIAL
 
 /** One BattleMon (battle/battle_mon.h, plaintext): what the battle screens show, with its stats and stages. [maxSpecies]
@@ -873,7 +883,7 @@ internal class Gen4ThrowMon(val species: Int, val level: Int, val hp: Int, val m
  * The battle's input state for BATTLE BUTTONS ([BATTLE_INPUT_*]), where [Gen4Battle.offBattleInput] is known: while the
  * controller waits for the player (command 5, SELECTION_SCREEN_INPUT), battler 0's selection step says which panel -
  * battle_controller_player.c's SSI states: 1 / 2 the commands, 3 / 4 the moves, 7 / 8 the bag, 9 / 10 the party
- * (headless on HeartGold: 1, 4, 8, 10) - and the touch screen's panel has to be drawn for a pick to land. Anything
+ * (headless on HeartGold: 1, 4, 8, 10), 6 a double's target where its panels are known ([gen4Targets]) - and the touch screen's panel has to be drawn for a pick to land. Anything
  * else in a battle is BUSY; no battle is NONE.
  */
 fun readGen4BattleInput(r: MemoryReader, b: Gen4Battle): Int = readGen4BattleInputAt(r, b).second
@@ -898,11 +908,64 @@ fun readGen4BattleInputAt(r: MemoryReader, b: Gen4Battle): Pair<Int, Int> {
     return battler to when (u8(head, battler)) {
         1, 2 -> if (shown) BATTLE_INPUT_ACTION_SELECT else BATTLE_INPUT_BUSY
         3, 4 -> if (shown) BATTLE_INPUT_MOVE_SELECT else BATTLE_INPUT_BUSY
+        6 -> if (gen4Targets(r, b, battler) != 0) BATTLE_INPUT_TARGET_SELECT else BATTLE_INPUT_BUSY
         7, 8 -> BATTLE_INPUT_BAG_OPEN
         9, 10 -> BATTLE_INPUT_PARTY_OPEN
         else -> BATTLE_INPUT_BUSY
     }
 }
+
+/** Whether the battle is a double whose party and target screens are read here: HeartGold's ([Gen4Battle.offSwitchPick]), both
+ * Pokémon on the near side the player's own. */
+fun gen4DoublePlayed(r: MemoryReader, b: Gen4Battle): Boolean {
+    if (b.offSwitchPick == 0) return false
+    val bs = gen4BattleSystem(r, b) ?: return false
+    val type = u32(r.readCoreMemory(bs + b.offBattleType, 4), 0)
+    return type and GEN4_BATTLE_DOUBLES != 0L && type and GEN4_BATTLE_PARTNER == 0L
+}
+
+/** The party index the first Pokémon makes way for this turn while the second is asked, or -1. */
+fun gen4SwitchPick(r: MemoryReader, b: Gen4Battle): Int {
+    if (!gen4DoublePlayed(r, b)) return -1
+    val ctx = gen4BattleSystem(r, b)?.let { u32(r.readCoreMemory(it + b.offBattleCtx, 4), 0) } ?: return -1
+    if (!inMain(ctx)) return -1
+    return u8(r.readCoreMemory(ctx + b.offSwitchPick, 1), 0).takeIf { it < PARTY_SIZE } ?: -1
+}
+
+/**
+ * The panels lit on a double's target screen for [battler]'s move, a bit a battler (BATTLE_POS_*); 0 = not known, so the
+ * game's own screen shows. The move's range says which (each looked at on a device: HeartGold lights every Pokémon the move
+ * would hit, or its user), less the fainted.
+ */
+fun gen4Targets(r: MemoryReader, b: Gen4Battle, battler: Int): Int {
+    if (b.offActionMove == 0 || b.offMoveTable == 0 || !gen4DoublePlayed(r, b)) return 0
+    val ctx = gen4BattleSystem(r, b)?.let { u32(r.readCoreMemory(it + b.offBattleCtx, 4), 0) } ?: return 0
+    if (!inMain(ctx)) return 0
+    val slot = u8(r.readCoreMemory(ctx + b.offActionMove + battler * 16, 1), 0)
+    if (slot !in 1..4) return 0
+    // POUND's record (power 40, 35 PP) says the table is where it's looked for: a hack may keep its moves elsewhere.
+    val pound = r.readCoreMemory(ctx + b.offMoveTable + 16, 8)
+    if (u8(pound, 3) != 40 || u8(pound, 6) != 35) return 0
+    val mons = r.readCoreMemory(ctx + b.offBattleMons, 4 * b.battleMonSize)
+    val move = u16(mons, battler * b.battleMonSize + 0x0C + (slot - 1) * 2)
+    if (move !in 1..GEN4_LAST_MOVE) return 0
+    val foes = (1 shl BATTLE_POS_OPPONENT_LEFT) or (1 shl BATTLE_POS_OPPONENT_RIGHT)
+    val own = (1 shl BATTLE_POS_PLAYER_LEFT) or (1 shl BATTLE_POS_PLAYER_RIGHT)
+    val self = 1 shl battler
+    val lit = when (u16(r.readCoreMemory(ctx + b.offMoveTable + move * 16 + 8, 2), 0)) {
+        0x0, 0x8 -> foes or (own and self.inv())   // one of the others; all the others
+        0x2, 0x10 -> self                          // a random foe (THRASH); the user
+        0x4, 0x80 -> foes                          // both foes; their side of the field
+        0x20, 0x200 -> own                         // the user's side; the user or its ally
+        0x40 -> foes or own                        // the whole field
+        0x100 -> own and self.inv()                // the ally
+        else -> return 0
+    }
+    return (0..3).filter { lit and (1 shl it) != 0 && u32(mons, it * b.battleMonSize + 0x4C) != 0L }.fold(0) { m, i -> m or (1 shl i) }
+}
+
+/** SHADOW FORCE: the last of Gen 4's moves. */
+private const val GEN4_LAST_MOVE = 467
 
 /**
  * Origin HeartGold's battle panels as [readGen4BattleInput]'s states, by the handler the panel object runs while the
@@ -936,8 +999,9 @@ const val ORIGIN_PARTY_FN = 0x0220270DL
 
 /**
  * POKéMON on a DS battle's touch screen: where its party screen shows the Pokémon with [personality] (0 top left, 1 top
- * right, then down), or null - no battle, a double (its screen has two sides), a personality not in the battle's party, or
- * the one already out (place 0). The battle's own party (BattleSystem.parties[0], the save's order) gives its index,
+ * right, then down), or null - no battle, a double whose screen isn't read ([gen4DoublePlayed]), a personality not in the
+ * battle's party, or one already out (place 0; in a double the first two, whichever of them is asked) or taken by the other's
+ * switch ([gen4SwitchPick]). The battle's own party (BattleSystem.parties[0], the save's order) gives its index,
  * BattleContext.partyOrder[0] where that index sits now. [slot]: its place in the companion's
  * party (the save's order, which the battle's party keeps), which tells Pokémon with one personality apart (0, on ones made
  * outside the game); -1 = the first with it.
@@ -945,18 +1009,20 @@ const val ORIGIN_PARTY_FN = 0x0220270DL
 fun gen4SwitchSlot(r: MemoryReader, b: Gen4Battle, personality: Long, slot: Int = -1): Int? {
     val bs = gen4BattleSystem(r, b) ?: return null
     val head = r.readCoreMemory(bs + b.offBattleType, b.offParties + 16 - b.offBattleType)
-    if (u32(head, 0) and GEN4_BATTLE_DOUBLES != 0L) return null
+    val double = u32(head, 0) and GEN4_BATTLE_DOUBLES != 0L
+    if (double && !gen4DoublePlayed(r, b)) return null
     val ctx = u32(head, b.offBattleCtx - b.offBattleType)
     val party = u32(head, b.offParties - b.offBattleType)
     if (!inMain(ctx) || !inMain(party)) return null
     val count = u32(r.readCoreMemory(party + 4, 4), 0).toInt().coerceIn(0, PARTY_SIZE)
     val raw = r.readCoreMemory(party + 8, PARTY_SIZE * GEN4_MON_SIZE)
     val index = partyIndex(raw, count, GEN4_MON_SIZE, personality, slot) ?: return null
+    if (double && index == gen4SwitchPick(r, b)) return null
     val order = r.readCoreMemory(ctx + b.offPartyOrder, PARTY_SIZE)
     // The battle's order is the party shuffled: anything else (a hack whose BattleContext moved) would tap a wrong panel.
     if ((0 until count).map { order[it].toInt() }.sorted() != (0 until count).toList()) return null
     val place = (0 until PARTY_SIZE).firstOrNull { order[it].toInt() == index } ?: return null
-    return place.takeIf { it > 0 }
+    return place.takeIf { it > if (double) 1 else 0 }
 }
 
 /** The Pokémon with [personality] among [raw]'s [count] records of [size] bytes: the one at [slot] if it has it, else the first. */
@@ -1286,6 +1352,8 @@ fun readGen4Telemetry(r: MemoryReader, cfg: Gen4Config): Telemetry {
         battleActiveBattler = gen4Input?.first ?: battle?.asking ?: BATTLE_POS_PLAYER_LEFT,
         battleInputState = if (battle != null) gen4Input?.second
             ?: cfg.managedBattle?.let { readManagedBattleInput(r, it) } ?: BATTLE_INPUT_NONE else BATTLE_INPUT_NONE,
+        battleTargets = if (gen4Input?.second == BATTLE_INPUT_TARGET_SELECT) cfg.battle?.let { gen4Targets(r, it, gen4Input.first) } ?: 0 else 0,
+        battleSwitchPick = if (battle?.doubles == true) cfg.battle?.let { gen4SwitchPick(r, it) } ?: -1 else -1,
         mapGroup = 0,
         mapNum = mapHeader,
         regionMapSectionId = map?.place ?: pgCell?.let { (x, y) -> PokegearMap.placeAt(x, y) } ?: -1,

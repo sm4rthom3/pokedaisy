@@ -5,6 +5,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import com.pokedaisy.app.companion.data.BATTLE_INPUT_NONE
+import com.pokedaisy.app.companion.data.BATTLE_POS_OPPONENT_LEFT
+import com.pokedaisy.app.companion.data.BATTLE_POS_OPPONENT_RIGHT
+import com.pokedaisy.app.companion.data.BATTLE_POS_PLAYER_LEFT
 import com.pokedaisy.app.companion.data.BATTLE_POS_PLAYER_RIGHT
 import com.pokedaisy.app.companion.data.MonView
 import com.pokedaisy.app.companion.data.SnapshotView
@@ -28,8 +31,8 @@ fun battleButtonsWanted(enabled: Boolean, singleScreen: Boolean, portrait: Boole
 
 /**
  * Whether the BATTLE tab's buttons can play [snapshot]'s battle: a single one, or a double on HeartGold / SoulSilver, whose
- * panels take the same taps for either Pokemon ([askingMon]). A target, the bag and the party are the touch screen's there
- * (DsBottomBattle). Not Origin HeartGold: its battles are its own engine's.
+ * panels take the same taps for either Pokemon ([askingMon]), its target and party screens too ([targetPanels], [takenMons]).
+ * The bag is the touch screen's there (DsBottomBattle). Not Origin HeartGold: its battles are its own engine's.
  */
 fun companionControlsFit(snapshot: SnapshotView): Boolean =
     !snapshot.isDoubleBattle || (snapshot.game.isHgss && !originHeartGold)
@@ -42,6 +45,23 @@ val SnapshotView.askingMon: MonView?
 /** RUN's place is the way back to the first Pokemon's pick, for the second of two (the game writes BACK there). */
 val SnapshotView.runGoesBack: Boolean
     get() = isDoubleBattle && battlePlayer.size > 1 && battleActiveBattler == BATTLE_POS_PLAYER_RIGHT
+
+/** A Pokemon that can be picked on a double's target screen, at its position (BATTLE_POS_*). */
+class TargetPanel(val battler: Int, val mon: MonView)
+
+/** A double's target screen, its four panels left to right, then down, where the game has them: the foes on top (the second one
+ * left, as they stand across the field), yours under them; null = a panel not lit ([SnapshotView.battleTargets]). */
+val SnapshotView.targetPanels: List<TargetPanel?>
+    get() = listOf(BATTLE_POS_OPPONENT_RIGHT, BATTLE_POS_OPPONENT_LEFT, BATTLE_POS_PLAYER_LEFT, BATTLE_POS_PLAYER_RIGHT).map { pos ->
+        if (battleTargets and (1 shl pos) == 0) return@map null
+        val side = if (pos == BATTLE_POS_OPPONENT_LEFT || pos == BATTLE_POS_OPPONENT_RIGHT) battleOpponent else battlePlayer
+        // One alone on its side is the list's only one, whichever place it stands in.
+        side.getOrNull(if (side.size > 1) pos / 2 else 0)?.let { TargetPanel(pos, it) }
+    }
+
+/** The player's Pokemon a switch can't bring in: those out, and the one the first of two makes way for this turn. */
+val SnapshotView.takenMons: List<MonView>
+    get() = battlePlayer + listOfNotNull(party.getOrNull(battleSwitchPick))
 
 /** Rightmost lane in the supplied vertical band that leaves touch controls reachable. */
 fun battleButtonsLane(box: Rect, width: Float, avoid: List<Rect>): Rect? {

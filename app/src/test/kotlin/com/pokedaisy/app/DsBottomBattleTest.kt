@@ -7,7 +7,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import com.pokedaisy.app.companion.data.BATTLE_INPUT_ACTION_SELECT
 import com.pokedaisy.app.companion.data.BATTLE_INPUT_BUSY
+import com.pokedaisy.app.companion.data.BATTLE_INPUT_MOVE_SELECT
 import com.pokedaisy.app.companion.data.BATTLE_INPUT_PARTY_OPEN
+import com.pokedaisy.app.companion.data.BATTLE_INPUT_TARGET_SELECT
 import com.pokedaisy.app.companion.data.GameField
 
 /** Two screens, a DS battle's bag / party: the touch screen comes up over the companion and goes again after. */
@@ -113,11 +115,27 @@ class DsBottomBattleTest {
         assertFalse(d.wantsTouchScreen(screenUp = false, prompt = false, nowMs = 10_300, input = BATTLE_INPUT_BUSY))
     }
 
-    // The companion can't pick a switch in a double battle (gen4SwitchSlot / gen5SwitchSlot say null), so the game's party shows.
-    @Test fun aDoubleBattlesPartyIsTheGamesOwn() {
-        assertTrue(DsBottomBattle.companionSwitches(mapped = true, doubleBattle = false))
-        assertFalse(DsBottomBattle.companionSwitches(mapped = true, doubleBattle = true))
-        assertFalse(DsBottomBattle.companionSwitches(mapped = false, doubleBattle = false))
+    // A double battle's switch only where its party screen is read (HeartGold's: gen4DoublePlayed); else the game's party shows.
+    @Test fun aDoubleBattlesPartyIsTheCompanionsWhereItsRead() {
+        assertTrue(DsBottomBattle.companionSwitches(mapped = true, doubleBattle = false, doublePlayed = false))
+        assertTrue(DsBottomBattle.companionSwitches(mapped = true, doubleBattle = true, doublePlayed = true))
+        assertFalse(DsBottomBattle.companionSwitches(mapped = true, doubleBattle = true, doublePlayed = false))
+        assertFalse(DsBottomBattle.companionSwitches(mapped = false, doubleBattle = true, doublePlayed = true))
+    }
+
+    // The target step reads TOUCH; where the companion shows the targets itself the display stays its own.
+    @Test fun theCompanionsTargetsAreNotAPrompt() {
+        val target = GameField.BATTLE or GameField.TOUCH
+        assertTrue(DsBottomBattle.asksOnTouchScreen(target, BATTLE_INPUT_BUSY))
+        assertFalse(DsBottomBattle.asksOnTouchScreen(target, BATTLE_INPUT_TARGET_SELECT))
+        // Sliding in it reads busy for a moment after the moves, and out again after the pick: not the touch screen's yet.
+        val d = DsBottomBattle()
+        assertFalse(d.wantsTouchScreen(false, prompt = false, nowMs = 10_000, input = BATTLE_INPUT_MOVE_SELECT))
+        assertFalse(d.wantsTouchScreen(false, prompt = true, nowMs = 10_100, input = BATTLE_INPUT_BUSY, companionTargets = true))
+        assertFalse(d.wantsTouchScreen(false, prompt = false, nowMs = 10_200, input = BATTLE_INPUT_TARGET_SELECT, companionTargets = true))
+        assertFalse(d.wantsTouchScreen(false, prompt = true, nowMs = 10_300, input = BATTLE_INPUT_BUSY, companionTargets = true))
+        // Still asking after the moment: a target screen the companion can't show.
+        assertTrue(d.wantsTouchScreen(false, prompt = true, nowMs = 10_900, input = BATTLE_INPUT_BUSY, companionTargets = true))
     }
 
     @Test fun noPromptNoHold() {

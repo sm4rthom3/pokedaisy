@@ -13,6 +13,7 @@ import com.pokedaisy.app.companion.data.BATTLE_INPUT_BAG_OPEN
 import com.pokedaisy.app.companion.data.BATTLE_INPUT_BUSY
 import com.pokedaisy.app.companion.data.BATTLE_INPUT_MOVE_SELECT
 import com.pokedaisy.app.companion.data.BATTLE_INPUT_PARTY_OPEN
+import com.pokedaisy.app.companion.data.BATTLE_INPUT_TARGET_SELECT
 import com.pokedaisy.app.companion.data.GameField
 import android.view.View
 import android.widget.FrameLayout
@@ -427,6 +428,7 @@ class DsBottomBattle {
     private var up = false
     private var tookIt = false
     private var lastPromptMs = Long.MIN_VALUE / 2
+    private var promptSinceMs = -1L
     private var aloneSinceMs = -1L
     private var starting = false
 
@@ -453,9 +455,14 @@ class DsBottomBattle {
      * ([prompt], see [asksOnTouchScreen]). A prompt is held for [PROMPT_HOLD_MS] after it last read, because a
      * move-learning flow drops the touch screen for about a second between "Make it forget another move?" and the list.
      * The commands or the moves up again ([input]) end the hold: a double battle's target was picked, the next Pokemon's turn.
+     * [companionTargets]: the companion shows a double's target screen itself, which reads as a prompt for a moment while it
+     * slides in and out, so there a prompt counts once it has stood for [TARGET_SLIDE_MS].
      */
-    fun wantsTouchScreen(screenUp: Boolean, prompt: Boolean, nowMs: Long, input: Int = BATTLE_INPUT_BUSY): Boolean {
-        if (prompt) lastPromptMs = nowMs
+    fun wantsTouchScreen(
+        screenUp: Boolean, prompt: Boolean, nowMs: Long, input: Int = BATTLE_INPUT_BUSY, companionTargets: Boolean = false,
+    ): Boolean {
+        if (!prompt) promptSinceMs = -1L else if (promptSinceMs < 0) promptSinceMs = nowMs
+        if (prompt && (!companionTargets || nowMs - promptSinceMs >= TARGET_SLIDE_MS)) lastPromptMs = nowMs
         else if (input == BATTLE_INPUT_ACTION_SELECT || input == BATTLE_INPUT_MOVE_SELECT) lastPromptMs = Long.MIN_VALUE / 2
         return screenUp || nowMs - lastPromptMs < PROMPT_HOLD_MS
     }
@@ -475,15 +482,19 @@ class DsBottomBattle {
     companion object {
         const val PROMPT_HOLD_MS = 2000L
 
+        /** [wantsTouchScreen]: longer than the target screen takes to slide in. */
+        const val TARGET_SLIDE_MS = 600L
+
         /** [onlyOnTouchScreen]: how long it has to be so (DsFieldStateTracker.PLAIN_TOP_FRAMES' 45 frames). */
         const val ALONE_MS = 750L
 
         /** The bits the screens' own pictures add (pk_nds_field_screen_bits): without them, KNOWN alone = no overworld yet. */
         private const val SCREEN_BITS = GameField.TOUCH or GameField.DARK_TOP or GameField.DARK_BOTTOM
 
-        /** The companion's own POKéMON pick works on a DS game: its party screen is [mapped], in a single battle (a double's
-         * has two sides: gen4SwitchSlot / gen5SwitchSlot find no place there). Else the game's party screen shows. */
-        fun companionSwitches(mapped: Boolean, doubleBattle: Boolean): Boolean = mapped && !doubleBattle
+        /** The companion's own POKéMON pick works on a DS game: its party screen is [mapped], in a double battle only where
+         * that one's is read too ([doublePlayed]: HeartGold's, gen4DoublePlayed). Else the game's party screen shows. */
+        fun companionSwitches(mapped: Boolean, doubleBattle: Boolean, doublePlayed: Boolean): Boolean =
+            mapped && (!doubleBattle || doublePlayed)
 
         /**
          * A battle prompt only the game's touch screen can answer (a YES / NO such as "Make it forget another move?",
@@ -493,6 +504,6 @@ class DsBottomBattle {
         fun asksOnTouchScreen(fieldState: Int, input: Int): Boolean =
             fieldState and GameField.BATTLE != 0 && fieldState and GameField.TOUCH != 0 &&
                 fieldState and GameField.TOUCH_BATTLE_MENU == 0 &&
-                input != BATTLE_INPUT_BAG_OPEN && input != BATTLE_INPUT_PARTY_OPEN
+                input != BATTLE_INPUT_BAG_OPEN && input != BATTLE_INPUT_PARTY_OPEN && input != BATTLE_INPUT_TARGET_SELECT
     }
 }

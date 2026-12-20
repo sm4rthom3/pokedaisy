@@ -120,6 +120,8 @@ internal fun Gen5BattleControls(
     previewHeld: Int? = null,
     /** The second of two Pokemon is asked: RUN reads BACK ([com.pokedaisy.app.companion.runGoesBack]). */
     runGoesBack: Boolean = false,
+    /** A double's target screen ([com.pokedaisy.app.companion.targetPanels]). */
+    targets: List<com.pokedaisy.app.companion.TargetPanel?> = emptyList(),
 ) {
     val busy = rememberBattleInputBusy(battleInput)
     var choosingMon by remember { mutableStateOf(false) }
@@ -137,6 +139,7 @@ internal fun Gen5BattleControls(
         (battleInputState == BATTLE_INPUT_PARTY_OPEN && canSwitch)
     val page = when {
         picking -> Gen5Page.PARTY
+        battleInputState == BATTLE_INPUT_TARGET_SELECT && battleInput?.canTarget == true -> Gen5Page.TARGET
         battleInputState == BATTLE_INPUT_MOVE_SELECT -> Gen5Page.MOVES
         battleInputState == BATTLE_INPUT_ACTION_SELECT && choosingMove -> Gen5Page.MOVES
         battleInputState == BATTLE_INPUT_ACTION_SELECT && oneTapMoves -> Gen5Page.ONE_TAP
@@ -150,7 +153,7 @@ internal fun Gen5BattleControls(
     val actionCursor = if (menuOnCompanion && !busy && battleInputState == BATTLE_INPUT_ACTION_SELECT) gameCursor else -1
     val moveCursor = if (menuOnCompanion && !busy && battleInputState == BATTLE_INPUT_MOVE_SELECT) gameCursor else -1
     // FIGHT grows the band's lens into the move plates' field, as the game does.
-    val open by animateFloatAsState(if (page == Gen5Page.MOVES || page == Gen5Page.ONE_TAP) 1f else 0f, tween(200), label = "gen5-open")
+    val open by animateFloatAsState(if (page == Gen5Page.MOVES || page == Gen5Page.ONE_TAP || page == Gen5Page.TARGET) 1f else 0f, tween(200), label = "gen5-open")
     val dark by animateFloatAsState(if (page == Gen5Page.WAIT || page == Gen5Page.BACK) 1f else 0f, tween(240), label = "gen5-dark")
     val partyShown by animateFloatAsState(if (page == Gen5Page.PARTY) 1f else 0f, tween(200), label = "gen5-party")
     var fightLit by remember { mutableStateOf(false) }
@@ -237,6 +240,9 @@ internal fun Gen5BattleControls(
                         PartyBalls(g, party, centreY = 126f, small = false)
                         BackDisc(g, enabled, pressesGame = cancel == null) { cancel?.invoke() ?: battleInput?.back() }
                     }
+                    Gen5Page.TARGET -> Box(Modifier.fillMaxSize().padding(with(density) { g.len(5f).toDp() })) {
+                        battleInput?.let { TargetGrid(targets, it, busy) }
+                    }
                     Gen5Page.PARTY -> Gen5PartyPicker(
                         g, party, foe, active, battleInput, busy, showHints,
                         onBack = { if (battleInputState == BATTLE_INPUT_PARTY_OPEN) battleInput?.back() else choosingMon = false },
@@ -280,7 +286,7 @@ internal const val GEN5_UNDO_ROOM = 66f
 /** The dark strip the tab bar sits on under GEN 5's edge-to-edge screen (CompanionScreen): the party screen's band. */
 internal val Gen5Dock = Color(0xFF181818)
 
-private enum class Gen5Page { ACTIONS, ONE_TAP, MOVES, PARTY, WAIT, BACK }
+private enum class Gen5Page { ACTIONS, ONE_TAP, MOVES, TARGET, PARTY, WAIT, BACK }
 
 // ---- Geometry -----------------------------------------------------------------------------------------------------
 

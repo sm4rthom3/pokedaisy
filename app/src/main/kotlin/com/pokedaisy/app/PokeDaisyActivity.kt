@@ -674,6 +674,11 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
                 engine.battleDsSwitchTo(place)
             } else engine.battleSwitchTo(personality)
         }
+        override val canTarget get() = n3ds == null && ::engine.isInitialized && engine.dsTargetsMapped && dsDoublePlayed()
+        override fun selectTarget(battler: Int) {
+            closeCompanionWindow()
+            if (canTarget) engine.battleDsTarget(battler)
+        }
         override val undoTurns get() = if (::engine.isInitialized && n3ds == null) engine.playback.battleUndo.turns else 0
         override fun undoTurn() { if (::engine.isInitialized) engine.requestUndoTurn() }
     }
@@ -1712,7 +1717,13 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
     private fun dsSwitchWorks(): Boolean = DsBottomBattle.companionSwitches(
         mapped = romIsNds && ::engine.isInitialized && engine.dsSwitchMapped && (dsSwitchBattle() != null || dsSwitchBattle5() != null),
         doubleBattle = telemetry.snapshot.value.isDoubleBattle,
+        doublePlayed = dsDoublePlayed(),
     )
+
+    /** A double battle whose party and target screens the companion stands in for ([com.pokedaisy.app.companion.data.gen4DoublePlayed]). */
+    private fun dsDoublePlayed(): Boolean = romIsNds && telemetry.snapshot.value.isDoubleBattle && runCatching {
+        dsSwitchBattle()?.let { com.pokedaisy.app.companion.data.gen4DoublePlayed(com.pokedaisy.app.companion.data.InProcessReader, it) }
+    }.getOrNull() == true
 
     /** INSTANT TEXT and REUSABLE TMS on a DS game: the Gen 4 carts (DsInstantText / DsReusableTms: code of ours, written
      * through the core's pk_nds_code_write, on every DS core). */
@@ -4920,7 +4931,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         val nowMs = android.os.SystemClock.elapsedRealtime()
         val alone = romIsNds && ::engine.isInitialized && dsBottomBattle.onlyOnTouchScreen(engine.fieldState, nowMs)
         val wanted = dsBottomBattle.wantsTouchScreen(up, prompt || alone, nowMs,
-            if (romIsNds && ::engine.isInitialized) engine.battleInputState else input)
+            if (romIsNds && ::engine.isInitialized) engine.battleInputState else input, companionTargets = battleInput.canTarget)
         val showing = host?.showingCompanion ?: (dsCompanionPicked && !dsCompanionAside.value)
         dsBottomBattle.next(wanted, showing)?.let { companion ->
             if (host == null) {

@@ -4,6 +4,7 @@ import com.pokedaisy.app.companion.data.BATTLE_INPUT_ACTION_SELECT
 import com.pokedaisy.app.companion.data.BATTLE_INPUT_BAG_OPEN
 import com.pokedaisy.app.companion.data.BATTLE_INPUT_MOVE_SELECT
 import com.pokedaisy.app.companion.data.BATTLE_INPUT_PARTY_OPEN
+import com.pokedaisy.app.companion.data.BATTLE_INPUT_TARGET_SELECT
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlin.concurrent.Volatile
@@ -32,6 +33,9 @@ class NdsBattleTaps(private val touch: (down: Boolean, x: Int, y: Int) -> Unit) 
         val screenBack: Pair<Int, Int>? = null,
         /** The battle bag ([throwBall]); null = LAST BALL doesn't press it here. */
         val bag: BagTaps? = null,
+        /** A double's target screen: each battler's panel, by battler (BATTLE_POS_*: 0 and 2 yours, 1 and 3 the foes), its way
+         * back [cancel]; null = the game's own screen is tapped. */
+        val targets: List<Pair<Int, Int>>? = null,
     )
 
     /** Where the battle bag has its buttons (Platinum's battle_bag.c touch rects, their middles). */
@@ -91,6 +95,13 @@ class NdsBattleTaps(private val touch: (down: Boolean, x: Int, y: Int) -> Unit) 
         )
     }
 
+    /** A double's target screen: [battler]'s panel. */
+    fun selectTarget(battler: Int) {
+        val panel = layout.targets?.getOrNull(battler) ?: return
+        queue(listOf(Step.Wait(SETTLE_FRAMES), Step.IfStill(BATTLE_INPUT_TARGET_SELECT, listOf(Step.Tap(panel.first, panel.second)))),
+            screen = BATTLE_INPUT_TARGET_SELECT)
+    }
+
     /**
      * POKéMON, then the party screen's panel at [place] (0 top left, 1 top right, then down: the battle's own order) and the SHIFT
      * it opens - or, with the party screen already up (after a faint), just the panel and SHIFT. The screen fades in for about
@@ -137,6 +148,8 @@ class NdsBattleTaps(private val touch: (down: Boolean, x: Int, y: Int) -> Unit) 
         val l = layout
         when (val seen = state) {
             BATTLE_INPUT_MOVE_SELECT -> l.cancel.let { queue(listOf(Step.Tap(it.first, it.second))) }
+            // The same bar as the moves' CANCEL: back to them.
+            BATTLE_INPUT_TARGET_SELECT -> if (l.targets != null) l.cancel.let { queue(listOf(Step.Tap(it.first, it.second)), screen = seen) }
             BATTLE_INPUT_BAG_OPEN, BATTLE_INPUT_PARTY_OPEN -> l.screenBack?.let {
                 val tap = Step.IfStill(seen, listOf(Step.Tap(it.first, it.second)))
                 val wait = l.partySettle - stateFrames
@@ -242,7 +255,9 @@ class NdsBattleTaps(private val touch: (down: Boolean, x: Int, y: Int) -> Unit) 
             slots = listOf(64 to 31, 192 to 31, 64 to 79, 192 to 79, 64 to 127, 192 to 127),
             use = 104 to 172,
         )
-        val HEARTGOLD = Layout(GEN4.actions, GEN4.moves, GEN4.cancel, GEN4.partySlots, GEN4.shift, screenBack = 236 to 172, bag = GEN4_BAG)
+        val HEARTGOLD = Layout(GEN4.actions, GEN4.moves, GEN4.cancel, GEN4.partySlots, GEN4.shift, screenBack = 236 to 172, bag = GEN4_BAG,
+            // The target screen's four panels (a device's German HeartGold): the foes on top, mirrored, yours under them.
+            targets = listOf(60 to 116, 196 to 45, 196 to 116, 60 to 45))
         /** Platinum's: [HEARTGOLD]'s (its own value, so the two can part). */
         val PLATINUM = Layout(HEARTGOLD.actions, HEARTGOLD.moves, HEARTGOLD.cancel, HEARTGOLD.partySlots, HEARTGOLD.shift,
             screenBack = HEARTGOLD.screenBack, bag = GEN4_BAG)

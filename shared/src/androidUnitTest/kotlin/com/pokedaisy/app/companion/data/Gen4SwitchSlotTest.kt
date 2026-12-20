@@ -1,7 +1,9 @@
 package com.pokedaisy.app.companion.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The DS POKéMON switch's place on the party screen ([gen4SwitchSlot]): a battle laid out in RAM the way HeartGold keeps it. */
@@ -27,6 +29,7 @@ class Gen4SwitchSlotTest {
         put32(party + 4, pids.size.toLong())
         pids.forEachIndexed { i, p -> put32(party + 8 + i * 0xEC, p) }
         order.forEachIndexed { i, v -> put8(ctx + b.offPartyOrder + i, v) }
+        if (b.offSwitchPick != 0) for (i in 0..3) put8(ctx + b.offSwitchPick + i, 6)   // nobody's switching
     }
 
     @Test fun eachPokemonWhereTheBattleShowsIt() {
@@ -55,8 +58,38 @@ class Gen4SwitchSlotTest {
         assertNull(gen4SwitchSlot(r, b, pids[2]))
     }
 
-    @Test fun notInADouble() {
-        battle(listOf(0, 1, 2, 3, 4, 5), type = 0x2)
-        assertNull(gen4SwitchSlot(r, b, pids[2]))
+    /** Both Pokémon out are the order's first two, whichever of them is asked (German HeartGold, a trainer's double). */
+    @Test fun inADoubleTheFirstTwoAreOut() {
+        battle(listOf(0, 1, 2, 3, 4, 5), type = 0x3)
+        assertEquals(listOf(null, null, 2, 3), pids.map { gen4SwitchSlot(r, b, it) })
+        battle(listOf(3, 1, 2, 0, 4, 5), type = 0x3)
+        assertEquals(listOf(3, null, 2, null), pids.map { gen4SwitchSlot(r, b, it) })
+    }
+
+    /** The one the first Pokémon makes way for can't be the second's pick: the game says it's already chosen. */
+    @Test fun theFirstsPickIsTaken() {
+        battle(listOf(0, 1, 2, 3, 4, 5), type = 0x3)
+        assertEquals(-1, gen4SwitchPick(r, b))
+        put8(ctx + b.offSwitchPick, 3)
+        assertEquals(3, gen4SwitchPick(r, b))
+        assertEquals(listOf(null, null, 2, null), pids.map { gen4SwitchSlot(r, b, it) })
+    }
+
+    /** A partner's or a friend's Pokémon beside yours (AI, multi, link): those party screens aren't read. */
+    @Test fun notWithAPartner() {
+        for (type in listOf(0x4BL, 0xFL, 0x6L)) {
+            battle(listOf(0, 1, 2, 3, 4, 5), type = type)
+            assertNull("type $type", gen4SwitchSlot(r, b, pids[2]))
+            assertFalse(gen4DoublePlayed(r, b))
+        }
+        battle(listOf(0, 1, 2, 3, 4, 5), type = 0x13)   // two trainers against you alone
+        assertTrue(gen4DoublePlayed(r, b))
+    }
+
+    /** Platinum's isn't checked: its game's own party screen shows. */
+    @Test fun notWhereTheDoubleIsntMapped() {
+        battle(listOf(0, 1, 2, 3, 4, 5), type = 0x3)
+        assertFalse(gen4DoublePlayed(r, b.copy(offSwitchPick = 0)))
+        assertNull(gen4SwitchSlot(r, b.copy(offSwitchPick = 0), pids[2]))
     }
 }
