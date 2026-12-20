@@ -40,7 +40,7 @@ In HeartGold, SoulSilver, Platinum, Black, White, Black 2, White 2 and Origin He
 
 After you pick a move, the tab shows the game's own choice of who to hit: the two foes on top and your two Pokémon below, in the places the game puts them. The ones the move can reach are lit, and each foe shows how hard the move hits it (`2x`, `½x` and so on). Tap one to use the move on it. A move that hits more than one at once lights them all and says `HITS ALL LIT`; tap any of them. `CANCEL` goes back to your moves.
 
-`POKéMON` opens the game's own party screen in a double battle, so pick who comes in there. In Black, White, Black 2 and White 2, triple battles, rotation battles and battles with a partner beside you stay on the game's own menu.
+In HeartGold and SoulSilver on Android, `POKéMON` opens your team on the tab in a double battle too, for either of your two: both that are out are tagged `OUT`, and on the second one's turn the Pokémon the first is switching to can't be picked either. In the other games, and on other devices, `POKéMON` opens the game's own party screen in a double battle, so pick who comes in there. In Black, White, Black 2 and White 2, triple battles, rotation battles and battles with a partner beside you stay on the game's own menu.
 
 ## Moves and their verdicts
 
@@ -217,7 +217,7 @@ The same pane appears when the game asks you to choose, for example after one of
 
 This works in the Game Boy games too (Red, Blue, Yellow, Yellow Legacy, PureRed, PureBlue, PureGreen, Brown, Gold, Silver, Crystal, Crystal Legacy, Ambrosia, Crystal Clear, Prism and Polished Crystal). There the game asks what to do with the Pokémon you picked, and PokeDaisy answers its switch option for you.
 
-On the DS it works in Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2, in every language PokeDaisy supports, and in Diamond and Pearl (the USA releases), in a single battle. PokeDaisy taps the game's own touch screen for you: `POKéMON`, then your pick's panel, then its `SHIFT`. You'll see the touch screen do it, so it takes about a second. After one of your Pokémon faints, the game's own party screen is yours to tap, as usual.
+On the DS it works in Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2, in every language PokeDaisy supports, and in Diamond and Pearl (the USA releases), in a single battle; in HeartGold and SoulSilver on Android in a double battle too. PokeDaisy taps the game's own touch screen for you: `POKéMON`, then your pick's panel, then its `SHIFT`. You'll see the touch screen do it, so it takes about a second. After one of your Pokémon faints, the game's own party screen is yours to tap, as usual.
 
 ![The switch pane: the party in the game's slots, one Pokémon tagged BEST, EMBERPUP tagged OUT and GALEFINCH fainted, with Choose a POKéMON. and CANCEL below](shots/companion-battle-switch.png "Choosing who to send in")
 

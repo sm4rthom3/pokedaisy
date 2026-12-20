@@ -1718,11 +1718,19 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         return com.pokedaisy.app.companion.data.gen5ConfigFor(game)?.battle?.takeIf { it.offView != 0 }
     }
 
-    /** A single battle's alone: a double's party screen has two sides, so gen4SwitchSlot / gen5SwitchSlot pick nothing there and
-     * the game's own screen is the one to use (offered, the companion's list did nothing and hid it after a faint). */
-    private fun dsSwitchWorks(): Boolean =
-        romIsNds && ::engine.isInitialized && engine.dsSwitchMapped && !telemetry.snapshot.value.isDoubleBattle &&
-            (dsSwitchBattle() != null || dsSwitchBattle5() != null)
+    /** A double's party screen has two sides: gen4SwitchSlot picks there only where it's read (HeartGold's, [dsDoublePlayed]),
+     * gen5SwitchSlot nowhere, and elsewhere the game's own screen is the one to use (offered, the companion's list did nothing
+     * and hid it after a faint). */
+    private fun dsSwitchWorks(): Boolean = DsBottomBattle.companionSwitches(
+        mapped = romIsNds && ::engine.isInitialized && engine.dsSwitchMapped && (dsSwitchBattle() != null || dsSwitchBattle5() != null),
+        doubleBattle = telemetry.snapshot.value.isDoubleBattle,
+        doublePlayed = dsDoublePlayed(),
+    )
+
+    /** A double battle whose party screen the companion stands in for ([com.pokedaisy.app.companion.data.gen4DoublePlayed]). */
+    private fun dsDoublePlayed(): Boolean = romIsNds && telemetry.snapshot.value.isDoubleBattle && runCatching {
+        dsSwitchBattle()?.let { com.pokedaisy.app.companion.data.gen4DoublePlayed(com.pokedaisy.app.companion.data.InProcessReader, it) }
+    }.getOrNull() == true
 
     /** INSTANT TEXT and REUSABLE TMS on a DS game: the Gen 4 carts (DsInstantText / DsReusableTms: code of ours, written
      * through the core's pk_nds_code_write, on every DS core). */

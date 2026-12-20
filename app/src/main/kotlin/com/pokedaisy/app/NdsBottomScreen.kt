@@ -480,6 +480,11 @@ class DsBottomBattle {
         /** The bits the screens' own pictures add (pk_nds_field_screen_bits): without them, KNOWN alone = no overworld yet. */
         private const val SCREEN_BITS = GameField.TOUCH or GameField.DARK_TOP or GameField.DARK_BOTTOM
 
+        /** The companion's own POKéMON pick works on a DS game: its party screen is [mapped], in a double battle only where
+         * that one's is read too ([doublePlayed]: HeartGold's, gen4DoublePlayed). Else the game's party screen shows. */
+        fun companionSwitches(mapped: Boolean, doubleBattle: Boolean, doublePlayed: Boolean): Boolean =
+            mapped && (!doubleBattle || doublePlayed)
+
         /**
          * A battle prompt only the game's touch screen can answer (a YES / NO such as "Make it forget another move?",
          * the forget-a-move list, "Use next Pokémon?"), from the field read's bits. A bag or party already counts through

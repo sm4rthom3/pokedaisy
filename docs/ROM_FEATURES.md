@@ -588,6 +588,15 @@ written here by hand.
     top left, CANCEL at (128, 175); a box tapped 6+ frames after the move landed, the first frames dropped it
     (`NdsBattleTaps.selectTarget`). Platinum's are the same: checked headless in a double battle against the Twins (trainer
     15, started by a field script with two Pokemon given): the boxes, a box tapped, the second's CANCEL, Growl's two foes.
+    The companion's POKéMON in HeartGold's double battles (2026-12-20, a device's German HeartGold): both Pokemon's party
+    screens go by battler 0's partyOrder, the two out first (places 0 and 1: `gen4SwitchSlot` picks from 2 on), and
+    BattleContext +0x21A0 is the party index each battler makes way for this turn (a byte a battler, 6 none), which the
+    second can't pick (`gen4SwitchPick`, `takenMons`). A battle with a partner (link, multi, AI: `gen4DoublePlayed`) and
+    Platinum keep the game's own party screen, and so does iOS (`IosDsBattleInput.canSwitch`). Played on an AYN Thor (two screens), a trainer flagged as a double battle in
+    a ROM copy: a switch for either Pokemon, the first's pick refused for the second; one's faint and both in one turn (the
+    party the game opens then is its own, once for each place). Not played: a tag battle with a partner, SoulSilver.
+    The companion's party takes HP, status and level from the battle's own party (BattleSystem.parties[0], +0x68 on
+    HeartGold: `gen4BattleParty`): the save's keeps them from before the battle (a fainted Pokemon read full HP).
     The new game's naming screen (the player's, the rival's) comes before any FieldSystem, so nothing the field read follows
     runs; it's known by engine A's DISPCNT, 0x00013710, the naming app's in both games and in a battle too
     (`pk_nds_field_screen_touch`, only while the read has nothing else: the title, the menu and Rowan's speech never show it).

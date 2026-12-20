@@ -255,7 +255,8 @@ internal fun isOut(mon: MonView, active: List<MonView>) = active.any {
 /** The best Pokémon against [foe] - SUGGESTIONS' top pick - or null: the one already out when staying in beats every
  *  switch (the party screens tag it BEST then, not a Pokémon on the bench). */
 internal fun recommendedSwitch(party: List<MonView>, foe: MonView?, active: List<MonView>): MonView? =
-    foe?.let { f -> rankSuggestions(party, f, active).firstOrNull { !it.mon.isEgg }?.mon }
+    // (In a double, [active] the two out and the other's pick, only one that can come in.)
+    foe?.let { f -> rankSuggestions(party, f, active).firstOrNull { !it.mon.isEgg && !(active.size > 1 && it.out) }?.mon }
 
 private data class Suggestion(
     val mon: MonView,

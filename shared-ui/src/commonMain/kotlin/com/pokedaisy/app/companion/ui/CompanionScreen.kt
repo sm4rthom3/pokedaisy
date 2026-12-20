@@ -2,6 +2,7 @@ package com.pokedaisy.app.companion.ui
 
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
+import com.pokedaisy.app.companion.takenMons
 import com.pokedaisy.app.companion.i18n.tk
 import com.pokedaisy.app.companion.i18n.tr
 import androidx.compose.animation.AnimatedContent
@@ -1214,7 +1215,8 @@ private fun CompanionScreenBody(
                                         onShowSuggestions = { showSuggestions = true },
                                         foeParty = snapshot.enemyParty,
                                         foe = fieldFoe,
-                                        active = snapshot.battlePlayer,
+                                        // A double: the two out and the one the first makes way for can't be picked.
+                                        active = snapshot.takenMons,
                                         singleBattle = snapshot.battlePlayer.size == 1 && snapshot.battleOpponent.size == 1,
                                     )
                                     "PLAIN" -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

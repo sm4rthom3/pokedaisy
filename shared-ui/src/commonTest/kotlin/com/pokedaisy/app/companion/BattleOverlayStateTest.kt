@@ -31,6 +31,27 @@ class BattleOverlayStateTest {
         }
     }
 
+    // The one the first Pokemon makes way for counts as out for the second's pick.
+    @Test fun theFirstsSwitchIsTaken() {
+        val party = List(4) { MonView(it + 1, "P$it", 5, 10, 10, "", emptyList(), null) }
+        val s = SnapshotView(connected = true, inBattle = true, isDoubleBattle = true, party = party, battlePlayer = party.take(2))
+        assertEquals(party.take(2), s.takenMons)
+        assertEquals(party.take(2) + party[3], s.copy(battleSwitchPick = 3).takenMons)
+        assertEquals(party.take(2), s.copy(battleSwitchPick = 9).takenMons)
+    }
+
+    // BEST on the party screen: in a double never one that can't come in (out already, or the first's own switch).
+    @Test fun aDoublesBestSwitchIsOneThatCanComeIn() {
+        fun mon(id: Int, power: Int) = MonView(id, "P$id", 5, 10, 10, "", emptyList(), null,
+            moves = listOf(MoveView("TACKLE", "NORMAL", 10, power, emptyList())), personality = id.toLong())
+        val party = listOf(mon(1, 90), mon(2, 80), mon(3, 70), mon(4, 60))
+        val foe = mon(9, 10)
+        // One out: staying in may well be best.
+        assertEquals(party[0], com.pokedaisy.app.companion.ui.recommendedSwitch(party, foe, party.take(1)))
+        assertEquals(party[2], com.pokedaisy.app.companion.ui.recommendedSwitch(party, foe, party.take(2)))
+        assertEquals(party[3], com.pokedaisy.app.companion.ui.recommendedSwitch(party, foe, party.take(3)))
+    }
+
     @Test fun tabletKeepsBattleButtonsWhenTheLandscapePictureFillsTheWidth() {
         val unit = 1.5.dp
         assertEquals(96.dp, battleButtonsColumnWidth(0.dp, unit, allowPictureOverlap = true))

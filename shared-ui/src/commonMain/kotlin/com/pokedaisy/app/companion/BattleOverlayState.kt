@@ -22,6 +22,10 @@ fun battleButtonsWanted(enabled: Boolean, singleScreen: Boolean, portrait: Boole
     enabled && singleScreen && !portrait && snapshot.hasData && !snapshot.unsupported && snapshot.blocked == null &&
         snapshot.inBattle && !snapshot.isDoubleBattle
 
+/** The player's Pokemon a switch can't bring in: those out, and the one the first of two makes way for this turn. */
+val SnapshotView.takenMons: List<com.pokedaisy.app.companion.data.MonView>
+    get() = battlePlayer + listOfNotNull(party.getOrNull(battleSwitchPick))
+
 /** Rightmost lane in the supplied vertical band that leaves touch controls reachable. */
 fun battleButtonsLane(box: Rect, width: Float, avoid: List<Rect>): Rect? {
     val obstacles = avoid.filter { it.bottom > box.top && it.top < box.bottom && it.right > box.left && it.left < box.right }
