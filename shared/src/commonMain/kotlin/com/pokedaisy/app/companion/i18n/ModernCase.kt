@@ -18,8 +18,8 @@ object ModernCase {
         "PKMN", "BGM", "SHA", "IPS", "UPS", "BPS", "TV", "LED", "OLED", "GPU", "SOC",
     )
 
-    /** German short forms with a vowel: experience points and a move's PP ("EP-Teiler", "AP-Plus"). */
-    private val GERMAN_KEEP = setOf("EP", "AP")
+    /** German short forms with a vowel: experience points, a move's PP ("EP-Teiler", "AP-Plus") and paralysis ([statusTag]). */
+    private val GERMAN_KEEP = setOf("EP", "AP", "PAR")
 
     /** Names spelled their own way, by their capitals. */
     private val NAMES = mapOf(
