@@ -1228,7 +1228,7 @@ internal fun StatusChip(status: String, u: Int, m: GbaTextMetrics, modifier: Mod
             .padding(horizontal = dp * 3),
         contentAlignment = Alignment.Center,
     ) {
-        GbaText(status, Color.White, lerp(color, Color.Black, 0.5f), m)
+        GbaText(com.pokedaisy.app.companion.i18n.statusTag(status), Color.White, lerp(color, Color.Black, 0.5f), m)
     }
 }
 

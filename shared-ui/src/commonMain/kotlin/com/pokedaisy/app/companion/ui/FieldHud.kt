@@ -1512,7 +1512,7 @@ internal fun HudStatusChip(status: String, u: Dp, m: GbaTextMetrics, /** Its box
                 drawPixelRoundRect(color, Offset(px, 4 * px), Size(size.width - 2 * px, h - 2 * px), radius = px, step = px)
             }.padding(horizontal = u * 4),
             contentAlignment = Alignment.Center,
-        ) { GbaText(status, Color.White, androidx.compose.ui.graphics.lerp(color, Color.Black, 0.5f), m) }
+        ) { GbaText(com.pokedaisy.app.companion.i18n.statusTag(status), Color.White, androidx.compose.ui.graphics.lerp(color, Color.Black, 0.5f), m) }
         return
     }
     Box(
@@ -1522,7 +1522,7 @@ internal fun HudStatusChip(status: String, u: Dp, m: GbaTextMetrics, /** Its box
             .background(color, PixelRoundedShape(u))
             .padding(horizontal = u * 3),
         contentAlignment = Alignment.Center,
-    ) { GbaText(status, Color.White, androidx.compose.ui.graphics.lerp(color, Color.Black, 0.5f), m) }
+    ) { GbaText(com.pokedaisy.app.companion.i18n.statusTag(status), Color.White, androidx.compose.ui.graphics.lerp(color, Color.Black, 0.5f), m) }
 }
 
 /** The party menu's HP bar in the running game's colours, without the "HP" label. */

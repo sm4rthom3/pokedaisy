@@ -174,7 +174,7 @@ class NotchedShape(private val notch: Dp) : Shape {
 @Composable
 fun StatusBadge(status: String, modifier: Modifier = Modifier) {
     if (status.isEmpty()) return
-    GameTag(status, AppColors.statusColor(status), modifier)
+    GameTag(com.pokedaisy.app.companion.i18n.statusTag(status), AppColors.statusColor(status), modifier)
 }
 
 @Composable
