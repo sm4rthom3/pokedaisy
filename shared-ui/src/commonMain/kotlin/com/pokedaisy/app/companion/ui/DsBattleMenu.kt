@@ -42,6 +42,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.pokedaisy.app.companion.askingMon
 import com.pokedaisy.app.companion.BattleInput
 import com.pokedaisy.app.companion.data.BATTLE_INPUT_ACTION_SELECT
 import com.pokedaisy.app.companion.data.BATTLE_INPUT_BAG_OPEN
@@ -243,8 +244,7 @@ fun DsBattleMenu(
         else -> 0
     }
     // The battler the game is asking: in a double battle the second once the first has picked (battlePlayer is left, right).
-    val asking = snapshot.battlePlayer.getOrNull(if (snapshot.battleActiveBattler == BATTLE_POS_PLAYER_RIGHT) 1 else 0)
-        ?: snapshot.battlePlayer.getOrNull(0)
+    val asking = snapshot.askingMon
     val moves = asking?.moves.orEmpty().take(4).map { if (hints) it else it.copy(vs = emptyList()) }
     // The game asks by the nickname: the battler's from the party (species, level and HP alike), else its species.
     val battler = asking?.let { b ->

@@ -565,6 +565,9 @@ change to any of the places listed under "Where it's decided" updates its rows h
     BattleContext pointer) has BATTLE_TYPE_DOUBLES. Which foe to hit (steps 5 / 6) has no panel text (BattleInput +0x4D0
     NULL) and no BATTLE BUTTONS of ours, so it floats the touch screen in. Before, both Pokemon's target choices floated
     nothing (the player brought them up with L2). A single battle reads as it did. HeartGold's double battles weren't run.
+    The BATTLE tab's buttons stand in a double battle on HeartGold / SoulSilver (`companionControlsFit`, not Origin
+    HeartGold), for the Pokemon the game is asking (`askingMon`); the target, the bag and the party bring the touch screen
+    up on two screens (`DsBottomBattle`). Unit tests only: not played on a device or headless yet.
     The new game's naming screen (the player's, the rival's) comes before any FieldSystem, so nothing the field read follows
     runs; it's known by engine A's DISPCNT, 0x00013710, the naming app's in both games and in a battle too
     (`pk_nds_field_screen_touch`, only while the read has nothing else: the title, the menu and Rowan's speech never show it).

@@ -32,7 +32,7 @@ What each button does:
 Elite Redux has no bag in its battle menu, so there the tab shows `RUN` and `POKéMON` side by side under `FIGHT`, with no `BAG`.
 
 > [!NOTE]
-> The touch buttons work in FireRed and Emerald and a growing list of hacks, in single battles. In other games, and in double battles, use your controls as usual: `INFO` and `SUGGESTIONS` still work. The [Supported games](supported-games.md) page lists what each game has.
+> The touch buttons work in FireRed and Emerald and a growing list of hacks, in single battles. In other games, and in double battles, use your controls as usual: `INFO` and `SUGGESTIONS` still work. HeartGold and SoulSilver have the buttons in double battles too: you pick the target, an item or another Pokémon on the game's own touch screen, which comes up by itself. The [Supported games](supported-games.md) page lists what each game has.
 
 ## Moves and their verdicts
 
@@ -55,7 +55,7 @@ When you move the game's cursor with your buttons, the battle buttons show where
 
 ### BATTLE INFO
 
-Want to work the battle out yourself? Turn off `BATTLE INFO` in SETTINGS (the `BATTLE` page, in the `COMPANION` group). The `BATTLE` tab then has only your battle buttons: no `INFO`, no `SUGGESTIONS` and no ratings on your moves. In a double battle, or in the window over the game, it just reminds you to use the game's own menu.
+Want to work the battle out yourself? Turn off `BATTLE INFO` in SETTINGS (the `BATTLE` page, in the `COMPANION` group). The `BATTLE` tab then has only your battle buttons: no `INFO`, no `SUGGESTIONS` and no ratings on your moves. In a double battle (but not in HeartGold and SoulSilver), or in the window over the game, it just reminds you to use the game's own menu.
 
 ### BATTLE VIEW
 

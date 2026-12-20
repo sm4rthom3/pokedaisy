@@ -2,6 +2,7 @@ package com.pokedaisy.app.companion.ui
 
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
+import com.pokedaisy.app.companion.askingMon
 import com.pokedaisy.app.companion.i18n.tk
 import com.pokedaisy.app.companion.i18n.tr
 import androidx.compose.animation.AnimatedContent
@@ -526,7 +527,7 @@ private fun CompanionScreenBody(
             else -> false
         }
         // The window over the game (one screen): no battle controls, the game's own menu is right there.
-        val canUseControls = battleInput != null && !snapshot.isDoubleBattle && isMyTurn && !LocalCompanionWindow.current
+        val canUseControls = battleInput != null && com.pokedaisy.app.companion.companionControlsFit(snapshot) && isMyTurn && !LocalCompanionWindow.current
         // RUN's hold ends with the battle, or when the menu is back after the turn (the escape failed).
         var ranWaited by remember { mutableStateOf(false) }
         LaunchedEffect(battle, isMyTurn, ranAway) {
@@ -779,7 +780,7 @@ private fun CompanionScreenBody(
             // bar sits on a dark dock under them (only while they're up - INFO / SUGGESTIONS keep the usual frame). The margin
             // itself never changes: easing it away resized every other tab sliding in or out with them (the user's report).
             // (The same test as the BATTLE tab's pane picking "CONTROLS" below.)
-            val controlsPane = if (!battleInfo) battleInput != null && !snapshot.isDoubleBattle && !LocalCompanionWindow.current
+            val controlsPane = if (!battleInfo) battleInput != null && com.pokedaisy.app.companion.companionControlsFit(snapshot) && !LocalCompanionWindow.current
             else !showSuggestions && !showBattleStats && ((canUseControls && battleShowControls) || holdControls)
             val gen5Full = current == "BATTLE" && controlsPane &&
                 settings?.battleStyle == com.pokedaisy.app.companion.BattleStyle.GEN5 && !gen1Buttons
@@ -1172,7 +1173,7 @@ private fun CompanionScreenBody(
                             val battlePane = when {
                                 // No INFO to fall back on: the buttons, waiting between turns, or - where there are none
                                 // (a double battle, the window over the game) - a word to use the game's own menu.
-                                !battleInfo -> if (battleInput != null && !snapshot.isDoubleBattle && !LocalCompanionWindow.current) "CONTROLS" else "PLAIN"
+                                !battleInfo -> if (battleInput != null && com.pokedaisy.app.companion.companionControlsFit(snapshot) && !LocalCompanionWindow.current) "CONTROLS" else "PLAIN"
                                 showSuggestions -> "SUGGESTIONS"
                                 showBattleStats -> "STATS"
                                 canUseControls && battleShowControls -> "CONTROLS"
@@ -1190,7 +1191,7 @@ private fun CompanionScreenBody(
                             ) { p ->
                                 when (p) {
                                     "CONTROLS" -> BattleControlsScreen(
-                                        activeMon = snapshot.battlePlayer.getOrNull(0),
+                                        activeMon = snapshot.askingMon,
                                         party = snapshot.party,
                                         battleInput = battleInput,
                                         battleInputState = inputState,

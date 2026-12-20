@@ -8,7 +8,10 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
 import android.view.MotionEvent
+import com.pokedaisy.app.companion.data.BATTLE_INPUT_ACTION_SELECT
 import com.pokedaisy.app.companion.data.BATTLE_INPUT_BAG_OPEN
+import com.pokedaisy.app.companion.data.BATTLE_INPUT_BUSY
+import com.pokedaisy.app.companion.data.BATTLE_INPUT_MOVE_SELECT
 import com.pokedaisy.app.companion.data.BATTLE_INPUT_PARTY_OPEN
 import com.pokedaisy.app.companion.data.GameField
 import android.view.View
@@ -449,9 +452,11 @@ class DsBottomBattle {
      * Whether the display should show the touch screen: the bag / party ([screenUp]) or a prompt the game puts on it
      * ([prompt], see [asksOnTouchScreen]). A prompt is held for [PROMPT_HOLD_MS] after it last read, because a
      * move-learning flow drops the touch screen for about a second between "Make it forget another move?" and the list.
+     * The commands or the moves up again ([input]) end the hold: a double battle's target was picked, the next Pokemon's turn.
      */
-    fun wantsTouchScreen(screenUp: Boolean, prompt: Boolean, nowMs: Long): Boolean {
+    fun wantsTouchScreen(screenUp: Boolean, prompt: Boolean, nowMs: Long, input: Int = BATTLE_INPUT_BUSY): Boolean {
         if (prompt) lastPromptMs = nowMs
+        else if (input == BATTLE_INPUT_ACTION_SELECT || input == BATTLE_INPUT_MOVE_SELECT) lastPromptMs = Long.MIN_VALUE / 2
         return screenUp || nowMs - lastPromptMs < PROMPT_HOLD_MS
     }
 
@@ -475,6 +480,10 @@ class DsBottomBattle {
 
         /** The bits the screens' own pictures add (pk_nds_field_screen_bits): without them, KNOWN alone = no overworld yet. */
         private const val SCREEN_BITS = GameField.TOUCH or GameField.DARK_TOP or GameField.DARK_BOTTOM
+
+        /** The companion's own POKéMON pick works on a DS game: its party screen is [mapped], in a single battle (a double's
+         * has two sides: gen4SwitchSlot / gen5SwitchSlot find no place there). Else the game's party screen shows. */
+        fun companionSwitches(mapped: Boolean, doubleBattle: Boolean): Boolean = mapped && !doubleBattle
 
         /**
          * A battle prompt only the game's touch screen can answer (a YES / NO such as "Make it forget another move?",

@@ -31,6 +31,30 @@ class BattleOverlayStateTest {
         }
     }
 
+    // HeartGold / SoulSilver: their panels take the taps for either Pokemon, so a double battle has the companion's buttons.
+    @Test fun doubleBattlesHaveTheCompanionsButtonsOnHeartGoldAndSoulSilverOnly() {
+        val double = SnapshotView(connected = true, inBattle = true, isDoubleBattle = true)
+        for (game in GameKind.entries) {
+            assertTrue(companionControlsFit(double.copy(game = game, isDoubleBattle = false)), "$game single")
+            assertEquals(game == GameKind.HEARTGOLD || game == GameKind.SOULSILVER, companionControlsFit(double.copy(game = game)), "$game double")
+        }
+        try {
+            originHeartGold = true   // its own battle engine
+            assertFalse(companionControlsFit(double.copy(game = GameKind.HEARTGOLD)))
+        } finally { originHeartGold = false }
+    }
+
+    @Test fun theButtonsAreForThePokemonTheGameIsAsking() {
+        val left = MonView(1, "LEFT", 5, 10, 10, "", emptyList(), null)
+        val right = MonView(2, "RIGHT", 5, 10, 10, "", emptyList(), null)
+        val s = SnapshotView(connected = true, inBattle = true, isDoubleBattle = true, battlePlayer = listOf(left, right))
+        assertEquals(left, s.askingMon)
+        assertEquals(right, s.copy(battleActiveBattler = BATTLE_POS_PLAYER_RIGHT).askingMon)
+        // The left one fainted with nobody to follow: the right one is the only one out.
+        assertEquals(right, s.copy(battlePlayer = listOf(right), battleActiveBattler = BATTLE_POS_PLAYER_RIGHT).askingMon)
+        assertNull(s.copy(battlePlayer = emptyList()).askingMon)
+    }
+
     @Test fun tabletKeepsBattleButtonsWhenTheLandscapePictureFillsTheWidth() {
         val unit = 1.5.dp
         assertEquals(96.dp, battleButtonsColumnWidth(0.dp, unit, allowPictureOverlap = true))

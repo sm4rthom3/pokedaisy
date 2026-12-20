@@ -5,8 +5,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import com.pokedaisy.app.companion.data.BATTLE_INPUT_NONE
+import com.pokedaisy.app.companion.data.BATTLE_POS_PLAYER_RIGHT
+import com.pokedaisy.app.companion.data.MonView
 import com.pokedaisy.app.companion.data.SnapshotView
 import com.pokedaisy.app.companion.data.hasData
+import com.pokedaisy.app.companion.data.isHgss
+import com.pokedaisy.app.companion.data.originHeartGold
 
 /** Keep the battle overlay available between command reads, but never carry readiness into a new battle. */
 class BattleOverlayState {
@@ -21,6 +25,19 @@ class BattleOverlayState {
 fun battleButtonsWanted(enabled: Boolean, singleScreen: Boolean, portrait: Boolean, snapshot: SnapshotView) =
     enabled && singleScreen && !portrait && snapshot.hasData && !snapshot.unsupported && snapshot.blocked == null &&
         snapshot.inBattle && !snapshot.isDoubleBattle
+
+/**
+ * Whether the BATTLE tab's buttons can play [snapshot]'s battle: a single one, or a double on HeartGold / SoulSilver, whose
+ * panels take the same taps for either Pokemon ([askingMon]). A target, the bag and the party are the touch screen's there
+ * (DsBottomBattle). Not Origin HeartGold: its battles are its own engine's.
+ */
+fun companionControlsFit(snapshot: SnapshotView): Boolean =
+    !snapshot.isDoubleBattle || (snapshot.game.isHgss && !originHeartGold)
+
+/** The player's Pokemon the game is asking: in a double battle the second once the first has picked ([SnapshotView.battlePlayer]
+ * is left, right; one alone if the other fainted). */
+val SnapshotView.askingMon: MonView?
+    get() = battlePlayer.getOrNull(if (battleActiveBattler == BATTLE_POS_PLAYER_RIGHT) 1 else 0) ?: battlePlayer.getOrNull(0)
 
 /** Rightmost lane in the supplied vertical band that leaves touch controls reachable. */
 fun battleButtonsLane(box: Rect, width: Float, avoid: List<Rect>): Rect? {

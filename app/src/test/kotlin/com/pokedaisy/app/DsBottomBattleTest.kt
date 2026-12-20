@@ -5,6 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.pokedaisy.app.companion.data.BATTLE_INPUT_ACTION_SELECT
 import com.pokedaisy.app.companion.data.BATTLE_INPUT_BUSY
 import com.pokedaisy.app.companion.data.BATTLE_INPUT_PARTY_OPEN
 import com.pokedaisy.app.companion.data.GameField
@@ -101,6 +102,22 @@ class DsBottomBattleTest {
     // Platinum's and Black 2's main menus are on the top screen, the touch screen blank.
     @Test fun aMainMenuOnTheTopScreenLeavesTheCompanion() {
         assertEquals(emptyList<Pair<Long, Boolean>>(), replay(250 to 0x1, 117 to 0x18001, 172 to 0x10001, 45 to 0x18001, 600 to 0x181))
+    }
+
+    // A double battle's target is picked on the touch screen; the second Pokemon's commands are the companion's again at once.
+    @Test fun theNextMenuEndsAPromptsHold() {
+        val d = DsBottomBattle()
+        assertTrue(d.wantsTouchScreen(screenUp = false, prompt = true, nowMs = 10_000))
+        assertTrue(d.wantsTouchScreen(screenUp = false, prompt = false, nowMs = 10_100, input = BATTLE_INPUT_BUSY))
+        assertFalse(d.wantsTouchScreen(screenUp = false, prompt = false, nowMs = 10_200, input = BATTLE_INPUT_ACTION_SELECT))
+        assertFalse(d.wantsTouchScreen(screenUp = false, prompt = false, nowMs = 10_300, input = BATTLE_INPUT_BUSY))
+    }
+
+    // The companion can't pick a switch in a double battle (gen4SwitchSlot / gen5SwitchSlot say null), so the game's party shows.
+    @Test fun aDoubleBattlesPartyIsTheGamesOwn() {
+        assertTrue(DsBottomBattle.companionSwitches(mapped = true, doubleBattle = false))
+        assertFalse(DsBottomBattle.companionSwitches(mapped = true, doubleBattle = true))
+        assertFalse(DsBottomBattle.companionSwitches(mapped = false, doubleBattle = false))
     }
 
     @Test fun noPromptNoHold() {

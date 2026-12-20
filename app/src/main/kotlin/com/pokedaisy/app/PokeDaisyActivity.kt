@@ -1709,8 +1709,10 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         return com.pokedaisy.app.companion.data.gen5ConfigFor(game)?.battle?.takeIf { it.offView != 0 }
     }
 
-    private fun dsSwitchWorks(): Boolean =
-        romIsNds && ::engine.isInitialized && engine.dsSwitchMapped && (dsSwitchBattle() != null || dsSwitchBattle5() != null)
+    private fun dsSwitchWorks(): Boolean = DsBottomBattle.companionSwitches(
+        mapped = romIsNds && ::engine.isInitialized && engine.dsSwitchMapped && (dsSwitchBattle() != null || dsSwitchBattle5() != null),
+        doubleBattle = telemetry.snapshot.value.isDoubleBattle,
+    )
 
     /** INSTANT TEXT and REUSABLE TMS on a DS game: the Gen 4 carts (DsInstantText / DsReusableTms: code of ours, written
      * through the core's pk_nds_code_write, on every DS core). */
@@ -4917,7 +4919,8 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
             DsBottomBattle.asksOnTouchScreen(engine.fieldState, engine.battleInputState)
         val nowMs = android.os.SystemClock.elapsedRealtime()
         val alone = romIsNds && ::engine.isInitialized && dsBottomBattle.onlyOnTouchScreen(engine.fieldState, nowMs)
-        val wanted = dsBottomBattle.wantsTouchScreen(up, prompt || alone, nowMs)
+        val wanted = dsBottomBattle.wantsTouchScreen(up, prompt || alone, nowMs,
+            if (romIsNds && ::engine.isInitialized) engine.battleInputState else input)
         val showing = host?.showingCompanion ?: (dsCompanionPicked && !dsCompanionAside.value)
         dsBottomBattle.next(wanted, showing)?.let { companion ->
             if (host == null) {
