@@ -39,6 +39,10 @@ fun companionControlsFit(snapshot: SnapshotView): Boolean =
 val SnapshotView.askingMon: MonView?
     get() = battlePlayer.getOrNull(if (battleActiveBattler == BATTLE_POS_PLAYER_RIGHT) 1 else 0) ?: battlePlayer.getOrNull(0)
 
+/** RUN's place is the way back to the first Pokemon's pick, for the second of two (the game writes BACK there). */
+val SnapshotView.runGoesBack: Boolean
+    get() = isDoubleBattle && battlePlayer.size > 1 && battleActiveBattler == BATTLE_POS_PLAYER_RIGHT
+
 /** Rightmost lane in the supplied vertical band that leaves touch controls reachable. */
 fun battleButtonsLane(box: Rect, width: Float, avoid: List<Rect>): Rect? {
     val obstacles = avoid.filter { it.bottom > box.top && it.top < box.bottom && it.right > box.left && it.left < box.right }

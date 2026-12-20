@@ -55,6 +55,18 @@ class BattleOverlayStateTest {
         assertNull(s.copy(battlePlayer = emptyList()).askingMon)
     }
 
+    // HeartGold writes BACK where RUN was for the second of two: it goes back to the first one's pick.
+    @Test fun runIsTheWayBackForTheSecondOfTwoPokemon() {
+        val left = MonView(1, "LEFT", 5, 10, 10, "", emptyList(), null)
+        val right = MonView(2, "RIGHT", 5, 10, 10, "", emptyList(), null)
+        val s = SnapshotView(connected = true, inBattle = true, isDoubleBattle = true, battlePlayer = listOf(left, right))
+        assertFalse(s.runGoesBack)
+        assertTrue(s.copy(battleActiveBattler = BATTLE_POS_PLAYER_RIGHT).runGoesBack)
+        // Alone on the field, or in a single battle: nobody to go back to.
+        assertFalse(s.copy(battlePlayer = listOf(right), battleActiveBattler = BATTLE_POS_PLAYER_RIGHT).runGoesBack)
+        assertFalse(s.copy(isDoubleBattle = false, battleActiveBattler = BATTLE_POS_PLAYER_RIGHT).runGoesBack)
+    }
+
     @Test fun tabletKeepsBattleButtonsWhenTheLandscapePictureFillsTheWidth() {
         val unit = 1.5.dp
         assertEquals(96.dp, battleButtonsColumnWidth(0.dp, unit, allowPictureOverlap = true))

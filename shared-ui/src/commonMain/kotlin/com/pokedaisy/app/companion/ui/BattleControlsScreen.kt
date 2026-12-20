@@ -123,6 +123,8 @@ fun BattleControlsScreen(
     singleBattle: Boolean = false,
     /** Hold to preview's card as if move / party slot [previewHeld] were held (screenshot tests can't hold a finger). */
     previewHeld: Int? = null,
+    /** The second of two Pokemon is asked: RUN reads BACK ([com.pokedaisy.app.companion.runGoesBack]). */
+    runGoesBack: Boolean = false,
 ) {
     // Two screens, a DS / 3DS game: its D-pad comes down to these buttons ([com.pokedaisy.app.companion.BattleButtons]).
     com.pokedaisy.app.companion.LocalBattleMenu.current?.let { tell ->
@@ -142,7 +144,7 @@ fun BattleControlsScreen(
         return Gen5BattleControls(
             activeMon, battleInput, battleInputState, party, modifier, showHints,
             onShowInfo, onShowSuggestions, foeParty, foe, active, oneTapMoves, battleCoach, battleInfo, ranAway,
-            numbersFoe = foe.takeIf { singleBattle }, previewHeld = previewHeld,
+            numbersFoe = foe.takeIf { singleBattle }, previewHeld = previewHeld, runGoesBack = runGoesBack,
         )
     }
     // battleInput.busy flips the instant a tap queues a synthetic press
@@ -258,7 +260,7 @@ fun BattleControlsScreen(
                                 // HIDE BATTLE MENU: the game's own FIGHT / POKéMON, so the D-pad, A and B act on what's shown.
                                 onFight = if (movesKnown && !menuOnCompanion) ({ choosingMove = true }) else null,
                                 onPokemon = if (canSwitch && !menuOnCompanion) ({ choosingMon = true }) else null,
-                                modifier = Modifier.fillMaxSize(), out = opened,
+                                modifier = Modifier.fillMaxSize(), out = opened, runGoesBack = runGoesBack,
                             )
                             // No taps while they slide: a disabled button would dim on its way out.
                             if (opened > 0f && opened < 1f) Box(
@@ -422,8 +424,10 @@ private fun ActionButtons(
     numbersFoe: MonView? = null,
     /** BATTLE COACH's coach (null = off): the strip over ONE-TAP MOVES' cards, their turn results, the switch-in on POKéMON. */
     coach: OneTapNumbers? = null,
+    runGoesBack: Boolean = false,
 ) {
     val enabled = battleInput != null && !busy
+    val runLabel = tr(if (runGoesBack) "BACK" else "RUN")
     if (gen1Buttons) return Gen1ActionButtons(activeMon, battleInput, enabled, onPokemon, modifier.graphicsLayer { alpha = 1f - out })
     val cursor = rememberBattleCursor(battleInput).takeIf { !busy } ?: -1
     val hasBag = battleHasBag
@@ -437,7 +441,7 @@ private fun ActionButtons(
         fill = HgBlue, frame = HgBlueLow,
         modifier = place.graphicsLayer { translationY = out * size.height * 1.5f },
         enabled = enabled, battleButton = true, highlighted = cursor == 3, contentPadding = side, pressesGame = true, onClick = { battleInput?.selectAction(3) },
-    ) { ButtonLabel(tr("RUN"), label, outlined = true) }
+    ) { ButtonLabel(runLabel, label, outlined = true) }
     @Composable fun Pokemon(place: Modifier, label: TextUnit = 30.sp, suggest: MonView? = null) = PlatinumButton(
         fill = HgGreen, frame = HgGreenLow,
         modifier = place.graphicsLayer { translationX = out * size.width * 1.4f },
@@ -549,7 +553,7 @@ private fun ActionButtons(
             // A label narrows to its button (the RG DS's are small, and a word can be longer in another language).
             fun fit(word: String, size: Float) = minOf(size, (wide.value * 82 - HG_LABEL_ROOM) / (word.length * PIXEL_FONT_LETTER)).sp
             if (hasBag) Bag(button.align(Alignment.Top), fit(tr("BAG"), 36f))
-            Run(button.align(Alignment.Bottom), fit(tr("RUN"), 36f))
+            Run(button.align(Alignment.Bottom), fit(runLabel, 36f))
             Pokemon(button.align(Alignment.Top), fit(tr("POKéMON"), 30f))
         }
         }

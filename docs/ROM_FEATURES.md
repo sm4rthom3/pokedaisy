@@ -567,7 +567,10 @@ change to any of the places listed under "Where it's decided" updates its rows h
     nothing (the player brought them up with L2). A single battle reads as it did. HeartGold's double battles weren't run.
     The BATTLE tab's buttons stand in a double battle on HeartGold / SoulSilver (`companionControlsFit`, not Origin
     HeartGold), for the Pokemon the game is asking (`askingMon`); the target, the bag and the party bring the touch screen
-    up on two screens (`DsBottomBattle`). Unit tests only: not played on a device or headless yet.
+    up on two screens (`DsBottomBattle`). RUN reads BACK for the second of the two (`runGoesBack`), as the game writes it.
+    Played on an AYN Thor (two screens, 2026-12-20), German HeartGold, a trainer flagged as a double battle in a ROM copy:
+    moves and targets for both, the bag and back, a switch, BACK to the first. Not played: a forced switch after a faint, a
+    tag battle with a partner, SoulSilver.
     The new game's naming screen (the player's, the rival's) comes before any FieldSystem, so nothing the field read follows
     runs; it's known by engine A's DISPCNT, 0x00013710, the naming app's in both games and in a battle too
     (`pk_nds_field_screen_touch`, only while the read has nothing else: the title, the menu and Rowan's speech never show it).

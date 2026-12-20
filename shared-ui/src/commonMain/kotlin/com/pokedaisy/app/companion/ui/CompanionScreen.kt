@@ -3,6 +3,7 @@ package com.pokedaisy.app.companion.ui
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 import com.pokedaisy.app.companion.askingMon
+import com.pokedaisy.app.companion.runGoesBack
 import com.pokedaisy.app.companion.i18n.tk
 import com.pokedaisy.app.companion.i18n.tr
 import androidx.compose.animation.AnimatedContent
@@ -1210,6 +1211,7 @@ private fun CompanionScreenBody(
                                         foe = fieldFoe,
                                         active = snapshot.battlePlayer,
                                         singleBattle = snapshot.battlePlayer.size == 1 && snapshot.battleOpponent.size == 1,
+                                        runGoesBack = snapshot.runGoesBack,
                                     )
                                     "PLAIN" -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                         Text(tr("Use the game's own menu"), color = AppColors.muted, fontSize = 22.sp)
