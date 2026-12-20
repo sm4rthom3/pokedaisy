@@ -190,7 +190,7 @@ fun MultiplierChip(label: String, pct: Int, modifier: Modifier = Modifier, fontS
 fun powerLabel(power: Int): String = if (power > 0) power.toString() else "—"
 
 @Composable
-fun HpBar(hp: Int, maxHp: Int, modifier: Modifier = Modifier) {
+fun HpBar(hp: Int, maxHp: Int, modifier: Modifier = Modifier, numbers: Color = AppColors.muted) {
     val pct = if (maxHp == 0) 0f else (hp.toFloat() / maxHp).coerceIn(0f, 1f)
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
         Text(tr("HP"), color = AppColors.hpHigh, fontSize = 10.sp, fontFamily = pixelFontFamily())
@@ -210,7 +210,7 @@ fun HpBar(hp: Int, maxHp: Int, modifier: Modifier = Modifier) {
                     .background(AppColors.hpColor(hp, maxHp)),
             )
         }
-        Text("$hp/$maxHp", color = AppColors.muted, fontSize = 12.sp, fontFamily = pixelFontFamily())
+        Text("$hp/$maxHp", color = numbers, fontSize = 12.sp, fontFamily = pixelFontFamily())
     }
 }
 

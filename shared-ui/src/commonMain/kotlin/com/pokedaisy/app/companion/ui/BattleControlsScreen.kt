@@ -708,7 +708,7 @@ internal fun TargetGrid(panels: List<com.pokedaisy.app.companion.TargetPanel?>, 
                         Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
                             ButtonLabel(panel.mon.name, 24.sp)
                             // Two of a kind are told apart by how much they have left.
-                            HpBar(panel.mon.hp, panel.mon.maxHp, Modifier.fillMaxWidth())
+                            HpBar(panel.mon.hp, panel.mon.maxHp, Modifier.fillMaxWidth(), numbers = Color.White)
                         }
                     }
                 }
