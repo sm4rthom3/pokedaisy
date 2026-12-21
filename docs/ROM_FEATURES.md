@@ -594,7 +594,9 @@ written here by hand.
     second can't pick (`gen4SwitchPick`, `takenMons`). A battle with a partner (link, multi, AI: `gen4DoublePlayed`) and
     Platinum keep the game's own party screen, and so does iOS (`IosDsBattleInput.canSwitch`). Played on an AYN Thor (two screens), a trainer flagged as a double battle in
     a ROM copy: a switch for either Pokemon, the first's pick refused for the second; one's faint and both in one turn (the
-    party the game opens then is its own, once for each place). Not played: a tag battle with a partner, SoulSilver.
+    party the game opens then is its own, once for each place). Played with an AI partner too
+    (type 0x4B, a script edited to start it): only the player's own Pokemon is asked, the targets and the partner's fainted
+    one stand right, and the party is the game's, from the menu and after a faint. Not played: a link battle, SoulSilver.
     The companion's party takes HP, status and level from the battle's own party (BattleSystem.parties[0], +0x68 on
     HeartGold: `gen4BattleParty`): the save's keeps them from before the battle (a fainted Pokemon read full HP).
     The new game's naming screen (the player's, the rival's) comes before any FieldSystem, so nothing the field read follows

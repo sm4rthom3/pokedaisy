@@ -40,7 +40,7 @@ In HeartGold, SoulSilver, Platinum, Black, White, Black 2, White 2 and Origin He
 
 After you pick a move, the tab shows the game's own choice of who to hit: the two foes on top and your two Pokémon below, in the places the game puts them. The ones the move can reach are lit, and each foe shows how hard the move hits it (`2x`, `½x` and so on). Tap one to use the move on it. A move that hits more than one at once lights them all and says `HITS ALL LIT`; tap any of them. `CANCEL` goes back to your moves.
 
-In HeartGold and SoulSilver on Android, `POKéMON` opens your team on the tab in a double battle too, for either of your two: both that are out are tagged `OUT`, and on the second one's turn the Pokémon the first is switching to can't be picked either. In the other games, and on other devices, `POKéMON` opens the game's own party screen in a double battle, so pick who comes in there. In Black, White, Black 2 and White 2, triple battles, rotation battles and battles with a partner beside you stay on the game's own menu.
+In HeartGold and SoulSilver on Android, `POKéMON` opens your team on the tab in a double battle too, for either of your two: both that are out are tagged `OUT`, and on the second one's turn the Pokémon the first is switching to can't be picked either. With a partner battling beside you, it opens the game's own party screen. In the other games, and on other devices, `POKéMON` opens the game's own party screen in a double battle, so pick who comes in there. In Black, White, Black 2 and White 2, triple battles, rotation battles and battles with a partner beside you stay on the game's own menu.
 
 ## Moves and their verdicts
 
